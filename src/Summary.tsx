@@ -58,6 +58,11 @@ export function Summary({
   const paid = order.payment === 'paid'
   const item = order.highlight
   const change = item && lineCost(item)
+  const priceDetails =
+    item && item.unitPriceKopecks !== null
+      ? `${item.quantity} ${item.unit} × ${money(item.unitPriceKopecks)}.`
+      : ''
+  const note = [priceDetails, order.note].filter(Boolean).join(' ')
   return (
     <div className={s.overview}>
       <section aria-label="Обработка заявки" className={'surface ' + s.status}>
@@ -110,14 +115,7 @@ export function Summary({
                 <ArrowDown size={15} />
               </button>
             )}
-            <p>
-              {item && item.unitPriceKopecks !== null && (
-                <>
-                  {item.quantity} {item.unit} × {money(item.unitPriceKopecks)}.{' '}
-                </>
-              )}
-              {order.note}
-            </p>
+            {note && <p>{note}</p>}
           </div>
           <Supply className={s.drawing} />
         </div>
