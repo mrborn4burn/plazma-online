@@ -23,10 +23,13 @@
 }
 .info {
   width: 60%;
+  container: info / inline-size;
 }
 .heading {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  max-width: 18.75rem;
   gap: 1px;
   margin-block: -4px;
 }
@@ -73,6 +76,10 @@
 .progressText strong {
   color: var(--blue);
   font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  display: inline-block;
+  min-width: 6ch;
+  text-align: center;
 }
 .meter {
   display: flex;
@@ -100,7 +107,14 @@
 .meter .filled::before {
   transform: scaleX(1);
 }
-.lead p {
+/* Reserve the link and price note together, including when only a short note is shown. */
+.details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 3.25rem;
+}
+.details p {
   max-width: 376px;
   font-size: 0.9rem;
   line-height: 1.5;
@@ -130,19 +144,36 @@
 .drawing {
   position: absolute;
   right: 1.6%;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 0;
+  /* Keep the same pixel grid when the blended canvas leaves at fractional zoom. */
+  transform: translateZ(0);
   height: 100%;
   width: 41%;
-  object-fit: contain;
   z-index: -1;
+  isolation: isolate;
+}
+.drawing img,
+.drawing canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.drawing canvas {
+  /* Add the two complementary opacities without letting the card show through. */
+  mix-blend-mode: plus-lighter;
 }
 .financial {
+  --amount-size: 2.45rem;
+  --badge-size: 0.77rem;
+  container: cost / inline-size;
   display: flex;
   flex-direction: column;
   padding: var(--edge) var(--pad);
 }
 .top {
+  min-height: calc(1.5 * var(--badge-size) + 8px);
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -164,7 +195,7 @@
   color: #875104;
   background: #fff4da;
   border-radius: 20px;
-  font-size: 0.77rem;
+  font-size: var(--badge-size);
   font-weight: 510;
   white-space: nowrap;
 }
@@ -183,18 +214,24 @@
 .paid::before {
   background: #15845f;
 }
+.amount,
+.empty {
+  min-height: calc(1.2 * var(--amount-size));
+  margin: 8px 0 6px;
+}
 .amount {
   font-family: var(--heading);
   font-weight: 780;
-  font-size: 2.45rem;
+  font-size: var(--amount-size);
   line-height: 1.2;
   letter-spacing: -0.04em;
-  margin: 8px 0 6px;
 }
 .empty {
-  font-size: 1.45rem;
+  display: flex;
+  align-items: center;
+  font-size: clamp(1rem, 10cqi, 1.45rem);
+  line-height: 1.2;
   font-weight: 620;
-  margin: 15px 0 9px;
   letter-spacing: -0.03em;
 }
 .description {
@@ -209,7 +246,7 @@
 .showItems,
 .noFile {
   width: 100%;
-  min-height: 46px;
+  min-height: max(46px, 1lh + 16px);
   border-radius: 11px;
   font-size: 0.96rem;
   font-weight: 560;
@@ -239,7 +276,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px;
+  padding-inline: 8px;
   text-align: center;
   gap: 9px;
   background: #f1f5fa;
@@ -297,6 +334,7 @@
     right: 4%;
   }
   .financial {
+    --amount-size: 2rem;
     display: grid;
     grid-template-columns: 1.1fr 1fr;
     gap: 0 7%;
@@ -308,11 +346,9 @@
   .empty {
     grid-column: 1;
   }
-  .amount {
-    font-size: 2rem;
-  }
   .description {
     padding: 0;
+    min-height: calc(2lh + 1px);
   }
   .download,
   .showItems,
@@ -326,7 +362,7 @@
 }
 @container page (width <= 46.25rem) {
   .overview {
-    --edge: 14px;
+    --edge: 12px;
   }
   .lead {
     background: linear-gradient(122deg, #fff 31%, #eef6ff);
@@ -350,9 +386,6 @@
   .meter span {
     height: 6px;
   }
-  .drawing {
-    transform: none;
-  }
   .lead p,
   .itemLink {
     font-size: 0.864rem;
@@ -364,6 +397,7 @@
   }
   .heading {
     width: 76%;
+    max-width: 15.5rem;
     margin-block: -6px;
   }
   .heading button {
@@ -372,6 +406,10 @@
   }
   .heading h2 {
     text-wrap: balance;
+    font-size: clamp(1rem, 6.2cqi, 1.25rem);
+  }
+  .details {
+    min-height: 3.125rem;
   }
   .drawing {
     width: 30%;
@@ -380,29 +418,29 @@
     top: 7px;
   }
   .financial {
+    --badge-size: 0.72rem;
     display: flex;
     align-items: stretch;
   }
   .top h2 {
     font-size: 0.91rem;
   }
-  .amount {
+  .amount,
+  .empty {
     margin: 4px 0;
   }
   .description {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     max-width: 100%;
     font-size: 0.86rem;
   }
-  .unpaid,
-  .paid {
-    font-size: 0.72rem;
+  @container cost (width >= 26rem) {
+    .description {
+      min-height: 1lh;
+    }
   }
 }
 @container page (width <= 23.375rem) {
-  .lead h2 {
-    font-size: 1.13rem;
-  }
   .top h2 {
     font-size: 0.84rem;
   }
@@ -411,6 +449,58 @@
   }
   .heading {
     width: 78%;
+  }
+}
+@container page (width > 46.25rem) {
+  @container info (width < 21rem) {
+    .details {
+      min-height: 3.75rem;
+    }
+  }
+}
+@container info (width < 19rem) {
+  .details {
+    min-height: 4.875rem;
+  }
+}
+/* With enlarged text, reserve the extra lines instead of clipping them. */
+@container info (width < 13rem) {
+  .heading h2 {
+    min-height: 2.5rem;
+  }
+  .details {
+    min-height: 7.25rem;
+  }
+}
+@container cost (width < 16rem) {
+  .top {
+    min-height: calc(2.2rem + 14px);
+    align-content: flex-start;
+  }
+  .download,
+  .showItems,
+  .noFile {
+    min-height: calc(2lh + 16px);
+    font-size: 0.86rem;
+    line-height: 1.3;
+  }
+}
+@container cost (width < 13rem) {
+  .description {
+    min-height: calc(3lh + 1px);
+  }
+}
+@container cost (width < 10rem) {
+  .top {
+    min-height: calc(3.25rem + 14px);
+  }
+  .description {
+    min-height: calc(4lh + 1px);
+  }
+  .download,
+  .showItems,
+  .noFile {
+    min-height: calc(3lh + 16px);
   }
 }
 @container (width < 15rem) {

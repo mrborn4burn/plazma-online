@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { createAssembly, duration, illustration } from './assembly'
+import { assembledAt, createAssembly, duration, illustration } from './assembly'
 
 export function Supply({ className }: { className: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const [phase, setPhase] = useState<'preparing' | 'playing' | 'done'>('preparing')
+  const image = useRef<HTMLImageElement>(null)
+  const [phase, setPhase] = useState<'preparing' | 'playing' | 'settling' | 'done'>('preparing')
 
   useEffect(() => {
     const surface = canvas.current!
+    const still = image.current!
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     if (motion.matches) {
       setPhase('done')
@@ -22,6 +24,7 @@ export function Supply({ className }: { className: string }) {
     function finish() {
       if (signal.aborted) return
       stop()
+      still.style.removeProperty('opacity')
       setPhase('done')
     }
     motion.addEventListener('change', finish, { signal })
@@ -30,10 +33,24 @@ export function Supply({ className }: { className: string }) {
       .then((draw) => {
         if (!draw || signal.aborted) return finish()
         const start = performance.now()
+        let assembled = false
         const tick = (now: number) => {
           const elapsed = Math.max(0, now - start)
           if (elapsed >= duration) return finish()
-          draw(elapsed)
+          if (elapsed < assembledAt) {
+            draw(elapsed)
+          } else {
+            // Blend only the finished artwork. Let the SVG settle before removing WebGL.
+            if (!assembled) {
+              draw(assembledAt)
+              assembled = true
+              setPhase('settling')
+            }
+            const t = Math.min(1, (elapsed - assembledAt) / 160)
+            const blend = t * t * (3 - 2 * t)
+            still.style.opacity = String(blend)
+            surface.style.opacity = String(1 - blend)
+          }
           frame = requestAnimationFrame(tick)
         }
         tick(start)
@@ -44,18 +61,16 @@ export function Supply({ className }: { className: string }) {
   }, [])
 
   return (
-    <>
-      <img className={className} src={illustration} alt="" hidden={phase !== 'done'} />
+    <span className={className} aria-hidden="true">
+      <img
+        ref={image}
+        src={illustration}
+        alt=""
+        hidden={phase === 'preparing' || phase === 'playing'}
+      />
       {phase !== 'done' && (
-        <canvas
-          ref={canvas}
-          className={className}
-          width="720"
-          height="548"
-          aria-hidden="true"
-          hidden={phase !== 'playing'}
-        />
+        <canvas ref={canvas} width="720" height="548" hidden={phase === 'preparing'} />
       )}
-    </>
+    </span>
   )
 }

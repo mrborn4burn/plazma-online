@@ -3,15 +3,23 @@ import drawing from './supply.svg?raw'
 const svgUrl = (markup: string) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup)
 export const illustration = svgUrl(drawing)
 export const duration = 3000
+export const assembledAt = duration - 200
 
 // Each row in the texture holds one reusable part, in the SVG's local coordinates.
 // The SVG's top-level <use> elements define the stacking order and landing points.
 const parts = {
   guides: { bounds: [0, -32, 360, 274], start: -1, length: 1, delay: 0, offset: [0, 0] },
   pallet: { bounds: [0, 70, 360, 172], start: 0, length: 400, delay: 0, offset: [36, -15] },
-  slat: { bounds: [-4, -10, 112, 68], start: 160, length: 320, delay: 56, offset: [-28, -18] },
+  // The exposed end reaches x=121 in the SVG. Leave room for its stroke on both sides.
+  slat: { bounds: [-4, -10, 129, 68], start: 160, length: 320, delay: 56, offset: [-28, -18] },
   pipe: { bounds: [-20, -88, 200, 112], start: 710, length: 600, delay: 210, offset: [0, 0] },
-  strap: { bounds: [50, 64, 104, 128], start: 2220, length: 560, delay: 220, offset: [0, 0] },
+  strap: {
+    bounds: [50, 64, 104, 128],
+    start: assembledAt - 600,
+    length: 440,
+    delay: 160,
+    offset: [0, 0],
+  },
 }
 
 // Slide in from opposite ends of the stack so each pipe mouth stays visible.

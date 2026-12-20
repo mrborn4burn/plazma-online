@@ -3,6 +3,48 @@ import AxeBuilder from '@axe-core/playwright'
 
 const stages = ['Получена', 'Подбор 7/10', 'Подбор 9/10', 'Предложение', 'Сборка', 'Отгрузка']
 
+test('keeps the summary, stage controls and payment action in place as content changes', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('./')
+  const order = page.getByRole('region', { name: 'Обработка заявки' })
+  const bill = page.getByRole('region', { name: 'Стоимость и оплата' })
+  const bar = order.getByRole('list')
+  await expect(order.locator('img')).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const elements = [
+    order,
+    order.locator('img'),
+    order.getByRole('button', { name: 'Все этапы обработки' }),
+    order.getByRole('progressbar'),
+    bar,
+    bill,
+    bill.locator(':scope > :last-child'),
+  ]
+  const layout = () => Promise.all(elements.map((element) => element.boundingBox()))
+  for (const [width, scale = 1] of [
+    [1440],
+    [961],
+    [768],
+    [390],
+    [375],
+    [320],
+    [390, 2],
+    [320, 2],
+  ]) {
+    await page.setViewportSize({ width, height: 1200 })
+    await page.evaluate((scale) => {
+      document.documentElement.style.fontSize = 100 * scale + '%'
+    }, scale)
+    const baseline = await layout()
+    for (const i of [1, 0, 1, 2, 3, 4, 5, 4, 3, 2]) {
+      await bar.getByRole('button', { name: stages[i], exact: true }).click()
+      expect(await layout(), stages[i] + ' at ' + width + ' × ' + scale).toEqual(baseline)
+    }
+  }
+})
+
 for (const width of [1440, 375, 320]) {
   test(
     'clicks through all stages on the timeline in both directions at ' + width,

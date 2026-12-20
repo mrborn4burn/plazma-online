@@ -105,22 +105,24 @@ export function Summary({
                 <span key={id} className={i < count ? s.filled : undefined} />
               ))}
             </div>
-            {item && (
-              <button className={s.itemLink} onClick={() => showItem(item.id)}>
-                <span>
-                  {change == null ? 'Осталось подобрать' : 'Добавили'}{' '}
-                  {item.clientName[0].toLowerCase() + item.clientName.slice(1)}
-                  {change != null && (
-                    <>
-                      {' '}
-                      · <strong>+{money(change)}</strong>
-                    </>
-                  )}
-                </span>
-                <ArrowDown size={15} />
-              </button>
-            )}
-            {note && <p>{note}</p>}
+            <div className={s.details}>
+              {item && (
+                <button className={s.itemLink} onClick={() => showItem(item.id)}>
+                  <span>
+                    {change == null ? 'Осталось подобрать' : 'Добавили'}{' '}
+                    {item.clientName[0].toLowerCase() + item.clientName.slice(1)}
+                    {change != null && (
+                      <>
+                        {' '}
+                        · <strong>+{money(change)}</strong>
+                      </>
+                    )}
+                  </span>
+                  <ArrowDown size={15} />
+                </button>
+              )}
+              {note && <p>{note}</p>}
+            </div>
           </div>
           <Supply className={s.drawing} />
         </div>

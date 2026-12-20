@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
 const scene = 'section[aria-label="Обработка заявки"]'
 
@@ -18,9 +18,9 @@ test('assembles the load once in WebGL over three seconds without moving the car
   await expect(image).toBeHidden()
   const bounds = await canvas.boundingBox()
   // Count blue artwork, ignoring the pale background and subpixel text differences.
-  async function paintedArea() {
-    const frame = await canvas.screenshot()
-    return page.evaluate(async (png) => {
+  async function readFrame(element: Locator) {
+    const frame = await element.screenshot()
+    const samples = await page.evaluate(async (png) => {
       const img = new Image()
       img.src = 'data:image/png;base64,' + png
       await img.decode()
@@ -32,22 +32,41 @@ test('assembles the load once in WebGL over three seconds without moving the car
       for (let i = 0; i < data.length; i += 4) {
         if (data[i + 2] - data[i] > 45) painted++
       }
-      return painted / (width * height)
+      // Sample the exposed end of each board, accounting for object-fit: contain.
+      const scale = Math.min(width / 360, height / 274)
+      const ends = Array.from({ length: 9 }, (_, i) => {
+        const x = Math.floor(width / 2 + (153 + i * 20 - 180) * scale)
+        const y = Math.floor(height / 2 + (190 - i * 8 - 105) * scale)
+        return data[(y * width + x) * 4]
+      })
+      return { area: painted / (width * height), ends }
     }, frame.toString('base64'))
+    return { ...samples, frame }
   }
   await page.clock.fastForward(950)
-  const pallet = await paintedArea()
-  expect(pallet).toBeGreaterThan(0.03)
+  const pallet = await readFrame(canvas)
+  expect(pallet.area).toBeGreaterThan(0.03)
   await page.clock.fastForward(1400)
-  const pipes = await paintedArea()
-  expect(pipes).toBeGreaterThan(pallet + 0.05)
+  const pipes = await readFrame(canvas)
+  expect(pipes.area).toBeGreaterThan(pallet.area + 0.05)
   await page.clock.fastForward(640)
   await expect(canvas).toBeVisible()
-  expect(await paintedArea()).toBeGreaterThan(pipes)
+  const last = await readFrame(canvas)
+  expect(last.area).toBeGreaterThan(pipes.area)
   await page.clock.fastForward(20)
   await expect(canvas).toHaveCount(0)
   await expect(image).toBeVisible()
   expect(await image.boundingBox()).toEqual(bounds)
+  const still = await readFrame(image)
+  expect(last.frame.equals(still.frame), 'Removing the canvas should not change any pixels').toBe(
+    true,
+  )
+  for (const frame of [pallet, last]) {
+    const difference = frame.ends.map((red, i) => Math.abs(red - still.ends[i]))
+    expect(Math.max(...difference), 'All nine slat ends should already match the SVG').toBeLessThan(
+      12,
+    )
+  }
   await page.clock.resume()
   await page.getByRole('button', { name: 'Все этапы обработки' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Подбор 7/10' }).click()
