@@ -1,61 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, Building2, Check, ChevronDown, CirclePlay, Copy, X } from 'lucide-react'
 import { Journey } from './Journey'
 import { scenarios, choices, getScenario, type Scenario } from './demo'
 import { Summary } from './Summary'
 import { Positions, type PositionList } from './Positions'
+import { usePanel } from './usePanel'
 import s from './App.module.css'
-
-type Panel = 'payer' | 'steps'
-
-// Keep native modal focus and the backdrop until the exit transition has finished.
-async function dismiss(dialog: HTMLDialogElement | null, afterClose?: () => void) {
-  if (!dialog?.open || dialog.hasAttribute('data-closing')) return
-  dialog.setAttribute('data-closing', '')
-  const transitions = dialog.getAnimations()
-  if (transitions.length) await Promise.allSettled(transitions.map((motion) => motion.finished))
-  dialog.close()
-  afterClose?.()
-}
-
-function Popup({
-  title,
-  children,
-  close,
-}: {
-  title: string
-  children: ReactNode
-  close: () => void
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  return (
-    <dialog
-      ref={(node) => {
-        ref.current = node
-        if (node && !node.open && !node.hasAttribute('data-closing')) node.showModal()
-      }}
-      aria-labelledby="popup-title"
-      onClose={close}
-      onCancel={(event) => {
-        event.preventDefault()
-        void dismiss(event.currentTarget)
-      }}
-      onClick={(event) => {
-        if (event.target === ref.current) void dismiss(ref.current)
-      }}
-    >
-      <div className={s.popup}>
-        <div className={s.heading}>
-          <h2 id="popup-title">{title}</h2>
-          <button className="icon" aria-label="Закрыть" onClick={() => dismiss(ref.current)}>
-            <X />
-          </button>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  )
-}
 
 function CopyNumber({ orderNumber }: { orderNumber: string }) {
   const [message, setMessage] = useState('')
@@ -87,7 +37,7 @@ function CopyNumber({ orderNumber }: { orderNumber: string }) {
 
 export default function App() {
   const [mode, setMode] = useState<Scenario>('partial')
-  const [panel, setPanel] = useState<Panel | null>(null)
+  const { panel, keyboard, mobile, ref, trigger, dismiss } = usePanel()
   const list = useRef<PositionList>(null)
   const [tour, setTour] = useState<Scenario | null>(null)
   const tourButton = useRef<HTMLButtonElement>(null)
@@ -131,12 +81,7 @@ export default function App() {
             draggable={false}
           />
           <span className={s.sub}>Кабинет покупателя</span>
-          <button
-            className={s.payer}
-            aria-haspopup="dialog"
-            aria-expanded={panel === 'payer'}
-            onClick={() => setPanel('payer')}
-          >
+          <button className={s.payer} {...trigger('payer')}>
             <span className={s.office}>
               <Building2 size={19} />
             </span>
@@ -165,7 +110,7 @@ export default function App() {
         </div>
         <Summary
           order={order}
-          showSteps={() => setPanel('steps')}
+          stepsButton={trigger('steps')}
           showItem={(id) => list.current?.reveal(id)}
         >
           <Journey active={active} select={select} touring={!!tour} onFinish={endTour} />
@@ -181,49 +126,77 @@ export default function App() {
           <ArrowUp size={16} />К началу заявки
         </a>
       </footer>
-      {panel === 'payer' && (
-        <Popup title="Реквизиты плательщика" close={() => setPanel(null)}>
-          <p className={s.org}>{payer.name}</p>
-          <dl>
-            {Object.entries({
-              ИНН: payer.inn,
-              КПП: payer.kpp,
-              Адрес: payer.address,
-              'Эл. почта': payer.email,
-            }).map(([key, value]) => (
-              <div key={key}>
-                <dt>{key}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </Popup>
-      )}
-      {panel === 'steps' && (
-        <Popup title="Этапы обработки" close={() => setPanel(null)}>
-          <ol className={s.allSteps}>
-            {choices.map((key, index) => (
-              <li key={key}>
-                <button
-                  aria-current={key === active ? 'step' : undefined}
-                  onClick={(event) =>
-                    dismiss(event.currentTarget.closest('dialog'), () => select(key))
-                  }
-                >
-                  <strong>{scenarios[key].label}</strong>
-                  <span>
-                    {key === active
-                      ? 'Сейчас'
-                      : index < choices.indexOf(active)
-                        ? 'Пройдено'
-                        : 'Далее'}
-                  </span>
-                  <small>{scenarios[key].help}</small>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </Popup>
+      {panel && (
+        <dialog
+          key={panel + mobile}
+          id="order-panel"
+          ref={ref}
+          className={s.panel}
+          popover={mobile ? undefined : 'manual'}
+          data-panel={panel}
+          data-keyboard={keyboard || undefined}
+          aria-labelledby="panel-title"
+          onCancel={(event) => {
+            event.preventDefault()
+            void dismiss()
+          }}
+          onClick={(event) => {
+            if (mobile && event.target === event.currentTarget) void dismiss()
+          }}
+        >
+          <div className={s.panelHeading}>
+            <h2 id="panel-title">
+              {panel === 'payer' ? 'Реквизиты плательщика' : 'Этапы обработки'}
+            </h2>
+            <button className="icon" aria-label="Закрыть" onClick={() => dismiss()}>
+              <X />
+            </button>
+          </div>
+          <div className={s.panelBody}>
+            {panel === 'payer' ? (
+              <>
+                <p className={s.org}>{payer.name}</p>
+                <dl>
+                  {Object.entries({
+                    ИНН: payer.inn,
+                    КПП: payer.kpp,
+                    Адрес: payer.address,
+                    'Эл. почта': payer.email,
+                  }).map(([key, value]) => (
+                    <div key={key}>
+                      <dt>{key}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </>
+            ) : (
+              <ol className={s.allSteps}>
+                {choices.map((key, index) => (
+                  <li key={key}>
+                    <button
+                      aria-current={key === active ? 'step' : undefined}
+                      onClick={() => dismiss(true, () => select(key))}
+                    >
+                      <span aria-hidden="true" className={s.dot}>
+                        {index < choices.indexOf(active) && <Check size={12} />}
+                      </span>
+                      <strong>{scenarios[key].label}</strong>
+                      {key === active ? (
+                        <span className={s.current}>Сейчас</span>
+                      ) : (
+                        <span className="visuallyHidden">
+                          {index < choices.indexOf(active) ? 'Пройдено' : 'Далее'}
+                        </span>
+                      )}
+                      <small>{scenarios[key].help}</small>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </dialog>
       )}
     </>
   )

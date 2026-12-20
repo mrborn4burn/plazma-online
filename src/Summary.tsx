@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react'
-import { ArrowDown, CircleHelp, Download, FileClock, LoaderCircle } from 'lucide-react'
+import { useState, type ReactNode, type ButtonHTMLAttributes } from 'react'
+import { ArrowDown, Download, FileClock, LoaderCircle } from 'lucide-react'
 import { lineCost, money, summarize, type OrderState } from './order'
 import { Supply } from './Supply'
 import s from './Summary.module.css'
@@ -47,12 +47,12 @@ function Invoice({ invoice }: { invoice: NonNullable<OrderState['invoice']> }) {
 export function Summary({
   order,
   children,
-  showSteps,
+  stepsButton,
   showItem,
 }: {
   children: ReactNode
   order: OrderState
-  showSteps: () => void
+  stepsButton: ButtonHTMLAttributes<HTMLButtonElement>
   showItem: (id?: number) => void
 }) {
   const { count, size, total } = summarize(order.items)
@@ -72,14 +72,17 @@ export function Summary({
           <div className={s.info}>
             <div className={s.heading}>
               <h2>{order.heading}</h2>
-              <button
-                className="icon"
-                aria-haspopup="dialog"
-                aria-label="Все этапы обработки"
-                title="Все этапы обработки"
-                onClick={showSteps}
-              >
-                <CircleHelp />
+              <button {...stepsButton} className={s.help} aria-label="Все этапы обработки">
+                <svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true">
+                  <circle cx="11" cy="11" r="11" />
+                  <path
+                    d="M8 8.2a3.06 2.85 0 0 1 6.1.1c0 2.32-3.1 2.23-3.1 4.21"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="11" cy="15.96" r="1.2" fill="currentColor" />
+                </svg>
               </button>
             </div>
             <div className={s.progressText}>

@@ -134,71 +134,142 @@ main {
 .footer svg {
   transition: transform var(--quick) var(--ease-out);
 }
-dialog {
+.panel {
+  color: var(--ink);
   width: min(460px, calc(100% - 32px));
-  color: inherit;
-  border: 0;
   padding: 0;
+  border: 0;
+  background: white;
   border-radius: 18px;
   box-shadow: 0 22px 70px #11284f30;
   transition:
-    transform 250ms var(--ease-out),
-    opacity var(--expand) var(--ease-out);
+    transform var(--expand) var(--ease-out),
+    opacity var(--quick) var(--ease-out);
 }
-dialog::backdrop {
+.panel:is([open], :popover-open) {
+  display: flex;
+  flex-direction: column;
+}
+.panel:modal {
+  max-height: calc(100dvh - 32px);
+}
+.panel:modal::backdrop {
   background: #0c1b3759;
   transition: opacity var(--expand) var(--ease-out);
 }
-html:has(dialog[open]) {
+html:has(.panel:modal) {
   overflow: hidden;
 }
-dialog[data-closing],
-dialog[data-closing]::backdrop {
-  opacity: 0;
-  transition-duration: var(--quick);
+.panel[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(25rem, calc(100% - 24px));
+  max-height: var(--available, calc(100dvh - 24px));
+  border-radius: 16px;
+  overflow: visible;
+  box-shadow:
+    0 0 0 1px #13295116,
+    0 4px 10px -4px #152c531a,
+    0 16px 44px -8px #142f5d36;
+  --tip: clamp(20px, var(--pointer, 50%), 100% - 20px);
+  transform-origin: var(--tip) top;
 }
-dialog[data-closing] {
-  transform: translateY(6px) scale(0.97);
+.panel[popover][data-panel='payer'] {
+  width: min(22.5rem, calc(100% - 24px));
+}
+.panel[data-side='right'] {
+  transform-origin: left var(--tip);
+}
+.panel[popover]::before {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: white;
+  border: solid #13295116;
+  border-width: 1px 0 0 1px;
+  transform: rotate(45deg);
+  top: -6px;
+  left: calc(var(--tip) - 6px);
+}
+.panel[data-side='right']::before {
+  transform: rotate(-45deg);
+  top: calc(var(--tip) - 6px);
+  left: -6px;
+}
+.panel[data-closing],
+.panel[data-closing]::backdrop {
+  opacity: 0;
+  transition-duration: 130ms;
+}
+.panel[data-closing] {
+  transform: scale(0.97);
 }
 @starting-style {
-  dialog[open] {
+  .panel:is([open], :popover-open) {
     opacity: 0;
-    transform: translateY(10px) scale(0.96);
+    transform: scale(0.96);
   }
-  dialog[open]::backdrop {
+  .panel:modal::backdrop {
     opacity: 0;
   }
 }
-.popup {
-  padding: var(--pad);
+.panel[data-keyboard][popover] {
+  transition: none;
 }
-.popup .heading {
+.panelHeading {
+  display: flex;
+  flex: none;
+  align-items: center;
   justify-content: space-between;
-  margin: -5px -8px 14px 0;
+  gap: 8px;
+  padding: 10px 10px 8px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.panelHeading h2 {
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.panelHeading button {
+  width: 36px;
+  height: 36px;
+}
+.panelBody {
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 0 0 16px 16px;
+}
+.panel[data-panel='payer'] .panelBody {
+  padding: 12px 20px 8px;
 }
 .org {
-  font-size: 1.05rem;
-  font-weight: 550;
-  margin: 20px 0 12px;
+  font-size: 0.98rem;
+  font-weight: 600;
+  margin-bottom: 6px;
 }
-.popup dl div {
+.panel dl div {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  border-bottom: 1px solid var(--line);
-  padding: 13px 0;
-  font-size: 0.9rem;
+  padding: 6px 0;
+  font-size: 0.875rem;
 }
-.popup dl div:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
+.panel:modal dl div {
+  padding-block: 10px;
 }
-.popup dt {
+.panel dl div + div {
+  border-top: 1px solid #eff2f7;
+}
+.panel dt {
   color: var(--sub);
 }
-.popup dd {
+.panel dd {
   text-align: right;
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 @media (hover: hover) and (pointer: fine) {
   .footer a:hover {
@@ -208,10 +279,12 @@ dialog[data-closing] {
   .footer a:hover svg {
     transform: translateY(-3px);
   }
-  .tour:hover,
-  .allSteps button:hover {
+  .tour:hover {
     border-color: #8aaadc;
     background: #f8fbff;
+  }
+  .allSteps button:hover {
+    background: #f3f7fc;
   }
   .payer:hover,
   .copy button:hover {
@@ -293,37 +366,80 @@ dialog[data-closing] {
   padding: 0;
   list-style: none;
 }
-.allSteps li + li {
-  border-top: 1px solid var(--line);
-}
 .allSteps button {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  padding: 11px;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 10px;
+  padding: 10px 12px;
   border-radius: 10px;
   text-align: left;
-  justify-content: space-between;
   width: 100%;
-  font-size: 0.91rem;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.allSteps button:focus-visible {
+  outline-offset: -2px;
+}
+.dot {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid #c8d4e6;
+  justify-self: center;
+}
+.dot:has(svg) {
+  border: 0;
+  background: #e5efff;
+  color: var(--blue);
+}
+.dot svg {
+  stroke-width: 2.6;
 }
 .allSteps strong {
-  font-weight: 600;
+  font-weight: 610;
 }
-.allSteps span,
 .allSteps small {
-  font-size: 0.82rem;
+  grid-column: 2 / -1;
+  font-size: 0.8125rem;
+  line-height: 1.4;
   color: var(--sub);
-}
-.allSteps small {
-  width: 100%;
 }
 .allSteps button[aria-current] {
   color: var(--blue);
   background: var(--tint);
 }
-.allSteps button[aria-current] span {
-  color: inherit;
+.allSteps button[aria-current] .dot {
+  border: 2px solid var(--blue);
+}
+.allSteps button[aria-current] .dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.allSteps button[aria-current] small {
+  color: #39547e;
+}
+.current {
+  font-size: 0.765rem;
+  font-weight: 570;
+}
+@container page (width < 23rem) {
+  .panelHeading {
+    padding-left: 14px;
+  }
+  .allSteps button {
+    grid-template-columns: 16px minmax(0, 1fr);
+    padding-inline: 8px;
+    column-gap: 8px;
+  }
+  .current {
+    grid-column: 2;
+  }
 }
 @container page (width < 16rem) {
   .bar {
@@ -339,11 +455,11 @@ dialog[data-closing] {
     flex-wrap: wrap;
     gap: 8px;
   }
-  .popup dl div {
+  .panel dl div {
     flex-direction: column;
     gap: 2px;
   }
-  .popup dd {
+  .panel dd {
     text-align: left;
   }
 }

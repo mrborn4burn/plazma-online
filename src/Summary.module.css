@@ -30,13 +30,36 @@
   gap: 1px;
   margin-block: -4px;
 }
-.heading button {
-  color: #657994;
+.help {
+  color: var(--blue);
   width: 36px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
 }
-.heading svg {
-  width: 17px;
-  height: 17px;
+.help svg {
+  fill: #e7efff;
+  stroke-width: 2.1;
+  transition:
+    fill var(--quick),
+    transform var(--quick) var(--ease-out);
+}
+.help[aria-expanded='true'] {
+  color: white;
+}
+.help[aria-expanded='true'] svg {
+  fill: var(--blue);
+}
+.help:focus-visible {
+  outline-offset: -4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .help:hover svg {
+    transform: scale(1.08);
+  }
+  .help[aria-expanded='false']:hover svg {
+    fill: #d6e5ff;
+  }
 }
 .lead h2 {
   overflow-wrap: anywhere;
