@@ -156,7 +156,7 @@ test('column labels stay aligned at the top of the viewport during table scroll'
       .locator('thead')
       .evaluate((el) => el.getBoundingClientRect().top + scrollY)
     for (const y of [top + 120, top + 390]) {
-      await page.evaluate((offset) => scrollTo(0, offset), y)
+      await page.evaluate((offset) => scrollTo({ top: offset, behavior: 'instant' }), y)
       const aligned = await labels.evaluateAll((headers) => {
         const cells = document.querySelector('tbody tr')!.children
         return headers.every((header, i) => {
@@ -170,7 +170,7 @@ test('column labels stay aligned at the top of the viewport during table scroll'
       })
       expect(aligned, 'pinned and unobscured at ' + width).toBe(true)
     }
-    await page.evaluate(() => scrollTo(0, 0))
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
     await expect
       .poll(() => labels.first().evaluate((el) => el.getBoundingClientRect().top))
       .toBeGreaterThan(100)
@@ -299,6 +299,11 @@ test('invoice scope and grouped shipping remain accessible when switching scenar
   page,
 }) => {
   const audit = async () => {
+    // Measure the readable state, after any dialog or panel has finished fading.
+    await page.evaluate(async () => {
+      const transitions = document.getAnimations().filter((a) => a instanceof CSSTransition)
+      await Promise.allSettled(transitions.map((a) => a.finished))
+    })
     const result = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze()
@@ -315,6 +320,7 @@ test('invoice scope and grouped shipping remain accessible when switching scenar
   await page.getByRole('button', { name: 'Все этапы обработки' }).click()
   await audit()
   await page.getByRole('dialog').getByRole('button', { name: 'Предложение' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await audit()
   await page.getByRole('button', { name: 'Все этапы обработки' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Подбор 9/10' }).click()

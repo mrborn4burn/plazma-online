@@ -34,6 +34,7 @@
   top: 17px;
   width: calc(100% - 32px);
   height: 2px;
+  transition: background-color var(--expand) var(--ease-out);
 }
 .steps li[data-done='true']::after {
   background: #377afa;
@@ -47,9 +48,18 @@
   border-radius: 50%;
   background: white;
   flex-shrink: 0;
+  transition:
+    background-color var(--quick),
+    border-color var(--quick);
 }
 .marker svg {
   stroke-width: 2.6;
+  transition: transform var(--quick) var(--ease-out);
+}
+@starting-style {
+  .marker svg {
+    transform: scale(0.7);
+  }
 }
 .label {
   text-align: center;
@@ -74,7 +84,7 @@
 .steps [data-done='true'] .marker {
   background: #1e64e9;
   color: white;
-  border: 0;
+  border-color: #1e64e9;
 }
 .steps :where(li:has([aria-current])) + li .marker {
   color: var(--blue);
@@ -98,6 +108,9 @@
 .journey[data-away] button[data-highlighted] {
   box-shadow: none;
 }
+.steps button[data-highlighted]:active {
+  transform: none;
+}
 .steps button[data-highlighted] .marker {
   color: white;
   background: var(--blue);
@@ -118,6 +131,19 @@
   box-shadow: 0 10px 40px #0a19343b;
   font-size: 0.875rem;
   overflow-wrap: anywhere;
+  transform-origin: var(--pointer, 50%) top;
+  transition:
+    opacity var(--quick) var(--ease-out),
+    transform var(--expand) var(--ease-out);
+}
+.guide[data-side='above'] {
+  transform-origin: var(--pointer) bottom;
+}
+@starting-style {
+  .guide {
+    transform: scale(0.96);
+    opacity: 0;
+  }
 }
 .guide::before {
   content: '';

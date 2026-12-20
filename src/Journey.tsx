@@ -64,10 +64,11 @@ export function Journey({
     visibility.observe(button)
     const focus = finish.current ?? button
     focus.focus({ preventScroll: true })
-    const rect = tip.getBoundingClientRect()
+    // Reserve the full height even while the hint is scaling into view.
+    const tipTop = host.getBoundingClientRect().top + host.clientTop + tip.offsetTop
     const anchor = button.getBoundingClientRect()
-    const top = Math.min(rect.top, anchor.top) - 12
-    const bottom = Math.max(rect.bottom, anchor.bottom) + 12
+    const top = Math.min(tipTop, anchor.top) - 12
+    const bottom = Math.max(tipTop + tip.offsetHeight, anchor.bottom) + 12
     if (bottom - top > innerHeight) focus.scrollIntoView({ block: 'center' })
     else if (top < 0) window.scrollBy(0, top)
     else if (bottom > innerHeight) window.scrollBy(0, bottom - innerHeight)
@@ -111,7 +112,7 @@ export function Journey({
         })}
       </ol>
       {touring && (
-        <section ref={guide} className={s.guide} aria-label="Обучающий тур">
+        <section key={active} ref={guide} className={s.guide} aria-label="Обучающий тур">
           <div className={s.stepCount}>
             <MousePointerClick size={18} />
             Шаг {index + 1} из {choices.length}

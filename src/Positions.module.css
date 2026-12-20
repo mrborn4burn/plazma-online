@@ -4,7 +4,8 @@
 .toolbar {
   display: grid;
   grid-template-columns: 1fr auto auto;
-  gap: 4px 22px;
+  --row-space: 4px;
+  column-gap: 22px;
   align-items: center;
   padding: 14px var(--pad) 0;
 }
@@ -35,17 +36,52 @@
 .shippingToggle[aria-expanded='true'] {
   color: var(--blue);
 }
-.shippingToggle[aria-expanded='true'] svg:last-child {
+.shippingToggle svg:last-child path {
+  transform-origin: center;
+  transition: transform var(--expand) var(--ease-out);
+}
+.shippingToggle[aria-expanded='true'] svg:last-child path {
   transform: rotate(180deg);
 }
-.schedule {
+.shippingPanel {
   grid-column: 1/-1;
+}
+.shippingPanel,
+.searchPanel {
   display: grid;
+  min-width: 0;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--expand) var(--ease-out),
+    opacity var(--quick) var(--ease-out),
+    visibility 0s;
+}
+.shippingPanel[data-open='false'] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition-delay: 0s, 0s, var(--expand);
+}
+.clip {
+  min-height: 0;
+  min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: 5px;
+}
+.schedule {
+  display: grid;
+  margin-top: var(--row-space);
+  transform-origin: top right;
+  transition: transform var(--expand) var(--ease-out);
   gap: 4px;
   padding: 12px;
   background: #f5f8fc;
   border-radius: 12px;
   font-size: 0.88rem;
+}
+.shippingPanel[data-open='false'] .schedule {
+  transform: translateY(-6px) scale(0.98);
 }
 .schedule p {
   color: var(--sub);
@@ -70,6 +106,7 @@
 }
 .schedule svg {
   color: var(--blue);
+  transition: transform var(--quick) var(--ease-out);
 }
 .selection {
   background: var(--tint);
@@ -85,8 +122,10 @@
   color: inherit;
   margin-left: auto;
 }
-.search {
+.searchPanel {
   grid-column: 3;
+}
+.search {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -102,7 +141,7 @@
 }
 .search:focus-within {
   outline: 2px solid var(--blue);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 .search input {
   appearance: none;
@@ -128,6 +167,7 @@
 }
 .filters {
   grid-column: 1/-1;
+  margin-top: var(--row-space);
   display: flex;
   gap: 26px;
 }
@@ -158,13 +198,18 @@
   background: #e7efff;
   color: #1156d3;
 }
-.filters button[aria-pressed='true']::after {
+.filters button::after {
   position: absolute;
   content: '';
   inset: auto 0 0;
   height: 3px;
   border-radius: 3px 3px 0 0;
   background: #2268ee;
+  transform: scaleX(0);
+  transition: transform var(--expand) var(--ease-out);
+}
+.filters button[aria-pressed='true']::after {
+  transform: scaleX(1);
 }
 .list table {
   width: 100%;
@@ -193,7 +238,8 @@
   outline-offset: -3px;
 }
 @keyframes reveal {
-  from {
+  0%,
+  55% {
     background: #cfe3ff;
   }
 }
@@ -337,6 +383,9 @@
   .shippingToggle:hover {
     color: #124bbe;
   }
+  .schedule button:hover svg {
+    transform: translateX(3px);
+  }
   .schedule button:hover {
     background: #e5efff;
   }
@@ -440,6 +489,11 @@
     margin: 0 0 0 4px;
   }
 }
+@container page (width > 46.25rem) {
+  .searchPanel {
+    transition: none;
+  }
+}
 @container page (width <= 46.25rem) {
   .cards {
     grid-template-columns: 1fr;
@@ -452,7 +506,8 @@
   }
   .toolbar {
     grid-template-columns: 1fr auto auto;
-    gap: 8px 6px;
+    --row-space: 8px;
+    column-gap: 6px;
     padding-top: 6px;
   }
   .shippingToggle {
@@ -489,8 +544,13 @@
     font-size: 0.81rem;
     padding-block: 4px;
   }
-  .search {
+  .searchPanel {
     grid-column: 1/-1;
+  }
+  .search {
+    margin-top: var(--row-space);
+    transform-origin: top right;
+    transition: transform var(--expand) var(--ease-out);
     width: 100%;
     height: 43px;
   }
@@ -503,8 +563,15 @@
     width: 44px;
     height: 44px;
   }
-  .search[data-open='false'] {
-    display: none;
+  .searchPanel[data-open='false'] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition-delay: 0s, 0s, var(--expand);
+  }
+  .searchPanel[data-open='false'] .search {
+    transform: translateY(-6px) scale(0.98);
   }
   .search input {
     font-size: 1rem;
@@ -515,7 +582,7 @@
   .filters {
     gap: 12px;
     justify-content: space-between;
-    margin-top: -8px;
+    margin-top: 0;
     flex-wrap: wrap;
     row-gap: 0;
   }
@@ -587,6 +654,7 @@
   }
   .toolbar h2 {
     grid-column: 1 / -1;
+    margin-bottom: var(--row-space);
   }
   .toolbar .searchToggle {
     grid-column: 2;
@@ -626,6 +694,7 @@
 
 @container page (width >= 75rem) {
   .toolbar {
+    --row-space: 0px;
     grid-template-columns: auto 1fr auto auto;
     padding-top: 0;
     gap: 0 24px;
@@ -642,13 +711,17 @@
   .shippingToggle {
     grid-column: 3;
   }
-  .search {
+  .searchPanel {
     grid-column: 4;
     grid-row: 1;
+  }
+  .search {
     width: 268px;
   }
-  .schedule {
+  .shippingPanel {
     grid-row: 2;
+  }
+  .schedule {
     margin-bottom: 16px;
   }
 }

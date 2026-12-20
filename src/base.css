@@ -12,6 +12,10 @@
   --pad: 24px;
   --section-gap: 20px;
   --radius: 16px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --quick: 160ms;
+  --expand: 200ms;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -70,14 +74,14 @@ button {
   justify-content: center;
   gap: 9px;
   transition:
-    background-color 0.16s,
-    color 0.16s,
-    border-color 0.16s,
-    transform 0.16s;
+    background-color var(--quick),
+    color var(--quick),
+    border-color var(--quick),
+    transform var(--quick) var(--ease-out);
   touch-action: manipulation;
 }
 button:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: scale(0.98);
 }
 button:disabled {
   cursor: wait;
@@ -183,10 +187,16 @@ input {
     font-size: 1.2rem;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    scroll-behavior: smooth;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  *::backdrop {
     animation: none !important;
     transition: none !important;
   }

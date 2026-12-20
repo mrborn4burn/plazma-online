@@ -8,6 +8,16 @@ import s from './App.module.css'
 
 type Panel = 'payer' | 'steps'
 
+// Keep native modal focus and the backdrop until the exit transition has finished.
+async function dismiss(dialog: HTMLDialogElement | null, afterClose?: () => void) {
+  if (!dialog?.open || dialog.hasAttribute('data-closing')) return
+  dialog.setAttribute('data-closing', '')
+  const transitions = dialog.getAnimations()
+  if (transitions.length) await Promise.allSettled(transitions.map((motion) => motion.finished))
+  dialog.close()
+  afterClose?.()
+}
+
 function Popup({
   title,
   children,
@@ -22,18 +32,22 @@ function Popup({
     <dialog
       ref={(node) => {
         ref.current = node
-        if (node && !node.open) node.showModal()
+        if (node && !node.open && !node.hasAttribute('data-closing')) node.showModal()
       }}
       aria-labelledby="popup-title"
       onClose={close}
+      onCancel={(event) => {
+        event.preventDefault()
+        void dismiss(event.currentTarget)
+      }}
       onClick={(event) => {
-        if (event.target === ref.current) ref.current?.close()
+        if (event.target === ref.current) void dismiss(ref.current)
       }}
     >
       <div className={s.popup}>
         <div className={s.heading}>
           <h2 id="popup-title">{title}</h2>
-          <button className="icon" aria-label="Закрыть" onClick={() => ref.current?.close()}>
+          <button className="icon" aria-label="Закрыть" onClick={() => dismiss(ref.current)}>
             <X />
           </button>
         </div>
@@ -117,7 +131,12 @@ export default function App() {
             draggable={false}
           />
           <span className={s.sub}>Кабинет покупателя</span>
-          <button className={s.payer} aria-haspopup="dialog" onClick={() => setPanel('payer')}>
+          <button
+            className={s.payer}
+            aria-haspopup="dialog"
+            aria-expanded={panel === 'payer'}
+            onClick={() => setPanel('payer')}
+          >
             <span className={s.office}>
               <Building2 size={19} />
             </span>
@@ -187,10 +206,9 @@ export default function App() {
               <li key={key}>
                 <button
                   aria-current={key === active ? 'step' : undefined}
-                  onClick={(event) => {
-                    event.currentTarget.closest('dialog')?.close()
-                    select(key)
-                  }}
+                  onClick={(event) =>
+                    dismiss(event.currentTarget.closest('dialog'), () => select(key))
+                  }
                 >
                   <strong>{scenarios[key].label}</strong>
                   <span>

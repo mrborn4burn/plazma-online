@@ -64,8 +64,18 @@
   background: #dce4ee;
   border-radius: 3px;
 }
-.meter .filled {
+.meter span::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: inherit;
   background: #2868ef;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--expand) var(--ease-in-out);
+}
+.meter .filled::before {
+  transform: scaleX(1);
 }
 .lead p {
   max-width: 376px;
@@ -226,6 +236,16 @@
   }
 }
 @media (hover: hover) and (pointer: fine) {
+  .itemLink svg,
+  .showItems svg,
+  .download svg:not(.busy) {
+    transition: transform var(--quick) var(--ease-out);
+  }
+  .itemLink:hover svg,
+  .showItems:hover svg,
+  .download:hover svg:not(.busy) {
+    transform: translateY(2px);
+  }
   .download:hover {
     background: #114ecc;
   }

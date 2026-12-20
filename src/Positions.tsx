@@ -188,6 +188,7 @@ export function Positions({
   const expanded = searchOpen || Boolean(query)
   const subtotal = summarize(filtered).total
   const canGroup = !shipped && count > 0 && inTab.length > 0
+  const showSchedule = scheduleOpen && canGroup
   const otherMatches = filtered.length === 0 && (query.trim() || shipping) ? matches.length : 0
   const filters = [
     ['all', 'Все', inPeriod.length],
@@ -209,6 +210,10 @@ export function Positions({
         setQuery('')
         setSearchOpen(false)
       })
+      // Measure against the final layout even if a filter panel is mid-collapse.
+      list.current?.querySelectorAll('[data-open="false"]').forEach((panel) => {
+        panel.getAnimations().forEach((motion) => motion.finish())
+      })
       if (id === undefined) {
         const heading = list.current?.querySelector('h2')
         heading?.focus({ preventScroll: true })
@@ -226,6 +231,14 @@ export function Positions({
     setShipping(next)
     setScheduleOpen(false)
     toggle.current?.focus({ preventScroll: true })
+  }
+
+  function closeSchedule(event: React.KeyboardEvent) {
+    if (event.key === 'Escape' && showSchedule) {
+      event.preventDefault()
+      setScheduleOpen(false)
+      toggle.current?.focus({ preventScroll: true })
+    }
   }
 
   function reset(keepQuery = false) {
@@ -260,7 +273,9 @@ export function Positions({
             ref={toggle}
             className={s.shippingToggle}
             aria-label="Сроки отгрузки"
-            aria-expanded={scheduleOpen && canGroup}
+            aria-expanded={showSchedule}
+            aria-controls="shipping-options"
+            onKeyDown={closeSchedule}
             disabled={!canGroup}
             onClick={() => setScheduleOpen(!scheduleOpen)}
           >
@@ -281,36 +296,50 @@ export function Positions({
         >
           {expanded ? <X /> : <Search />}
         </button>
-        <div id="product-search" data-open={expanded} className={s.search}>
-          <Search size={17} />
-          <input
-            ref={input}
-            type="search"
-            placeholder="Поиск по названию или артикулу"
-            aria-label="Поиск по названию или артикулу"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && searchButton.current?.offsetWidth) {
-                event.preventDefault()
-                toggleSearch()
-              }
-            }}
-          />
-          {query && (
-            <button
-              className="icon"
-              aria-label="Очистить поиск"
-              onClick={() => {
-                setQuery('')
-                input.current?.focus()
-              }}
-            >
-              <X size={15} />
-            </button>
-          )}
+        <div id="product-search" data-open={expanded} className={s.searchPanel}>
+          <div className={s.clip}>
+            <div className={s.search}>
+              <Search size={17} />
+              <input
+                ref={input}
+                type="search"
+                placeholder="Поиск по названию или артикулу"
+                aria-label="Поиск по названию или артикулу"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && searchButton.current?.offsetWidth) {
+                    event.preventDefault()
+                    toggleSearch()
+                  }
+                }}
+              />
+              {query && (
+                <button
+                  className="icon"
+                  aria-label="Очистить поиск"
+                  onClick={() => {
+                    setQuery('')
+                    input.current?.focus()
+                  }}
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
-        {scheduleOpen && canGroup && <ShippingSummary items={inTab} select={selectShipping} />}
+        <div
+          id="shipping-options"
+          data-open={showSchedule}
+          className={s.shippingPanel}
+          inert={!showSchedule}
+          onKeyDown={closeSchedule}
+        >
+          <div className={s.clip}>
+            <ShippingSummary items={inTab} select={selectShipping} />
+          </div>
+        </div>
         <div className={s.filters} role="group" aria-label="Отбор позиций">
           {filters.map(([key, label, value]) => (
             <button key={key} aria-pressed={key === filter} onClick={() => choose(key)}>
