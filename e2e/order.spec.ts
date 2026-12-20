@@ -1,0 +1,145 @@
+import { expect, test } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { readFile } from 'node:fs/promises'
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('./')
+  await expect(page.getByRole('heading', { name: /Заявка №\s*853933/ })).toBeVisible()
+})
+
+test('opens the reference order, filters without recalculation, searches and recovers', async ({
+  page,
+}) => {
+  const rows = page.locator('tbody tr')
+  await expect(rows).toHaveCount(10)
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '9')
+  await page.getByRole('button', { name: /Ожидают подбора/ }).click()
+  await expect(rows).toHaveCount(1)
+  await expect(rows).toContainText('Тройник DN160/110 45°')
+  await expect(rows).toContainText('Ожидает подбора')
+  await expect(rows).not.toContainText('₽')
+  await expect(page.getByText(/131\s786\s₽/).first()).toBeVisible()
+  await page.getByRole('searchbox').fill('Sinikon')
+  await page.getByRole('button', { name: 'Сбросить фильтры' }).click()
+  await expect(rows).toHaveCount(10)
+  await page.getByRole('searchbox').fill('demo-009')
+  await expect(rows).toHaveCount(1)
+  await expect(rows).toContainText('Клапан')
+})
+
+test('shows payer details with keyboard, returns focus on Escape', async ({ page }) => {
+  const opener = page.getByRole('button', { name: /ООО Учебный покупатель/ })
+  await opener.focus()
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('0000000000')
+  await expect(dialog).toContainText('buyer@example.com')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(opener).toBeFocused()
+})
+
+test('switches scenarios with the correct invoice and amount, can return to original data', async ({
+  page,
+}) => {
+  for (const [label, cost] of [
+    ['Получена', 'Пока не рассчитан'],
+    ['7 из 10', '65 844'],
+    ['10 из 10', '137 386'],
+    ['9 из 10', '131 786'],
+  ]) {
+    await page.getByRole('button', { name: 'Демо-сценарий' }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: new RegExp(label) })
+      .click()
+    await expect(page.locator('main')).toContainText(cost)
+    await expect(page.getByRole('button', { name: /Скачать счёт/ })).toHaveCount(
+      label === '9 из 10' ? 1 : 0,
+    )
+  }
+})
+
+for (const width of [390, 1280]) {
+  test('real PDF file at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 840 })
+    const downloading = page.waitForEvent('download')
+    await page.getByRole('button', { name: /Скачать счёт/ }).click()
+    const file = await downloading
+    expect(file.suggestedFilename()).toBe('invoice-demo.pdf')
+    expect(
+      (await readFile(await file.path())).equals(
+        await readFile('public/materials/invoice-demo.pdf'),
+      ),
+    ).toBe(true)
+  })
+}
+
+test('handles missing file and allows retry', async ({ page }) => {
+  await page.route('**/invoice-demo.pdf', (route) => route.fulfill({ body: '<html>404</html>' }))
+  await page.getByRole('button', { name: /Скачать счёт/ }).click()
+  await expect(page.getByRole('alert')).toContainText('Не удалось')
+  await expect(page.getByRole('button', { name: /Скачать счёт/ })).toBeEnabled()
+})
+
+test('responsive layout preserves the list, content stays within viewport', async ({ page }) => {
+  for (const width of [320, 360, 375, 390, 430, 600, 768, 900, 1024, 1100, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 850 })
+    await page.evaluate(() => document.fonts.ready)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      String(width),
+    ).toBeLessThanOrEqual(width)
+    await expect(
+      page.getByText('Ожидает подбора', { exact: true }).filter({ visible: true }),
+    ).toHaveCount(1)
+    if (width <= 768) {
+      await expect(page.getByRole('table')).toHaveCount(0)
+      await expect(page.getByRole('article')).toHaveCount(10)
+    }
+  }
+})
+test('no automatic WCAG A or AA findings on desktop and mobile', async ({ page }) => {
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+    expect(
+      result.violations.map((v) => [
+        v.id,
+        v.nodes.map((n) => n.target).slice(0, 2),
+        v.nodes[0].failureSummary,
+      ]),
+    ).toEqual([])
+  }
+})
+
+test('all stages are explained on a phone, including the next step', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.getByRole('button', { name: 'Все этапы обработки' }).click({ timeout: 2000 })
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('listitem')).toHaveCount(5)
+  await expect(dialog.locator('[aria-current=step]')).toContainText('Подбор товаров')
+  await expect(dialog).toContainText('Отгрузка')
+  await page.keyboard.press('Escape')
+})
+
+test('switches every scenario on small devices without overflowing', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 730 })
+  for (const option of ['Получена', '7 из 10', '10 из 10', '9 из 10']) {
+    await page.getByRole('button', { name: 'Демо-сценарий' }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: new RegExp(option) })
+      .click()
+    await expect(page.getByRole('article')).toHaveCount(10)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    expect(
+      await page
+        .locator('main section')
+        .first()
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true)
+  }
+})

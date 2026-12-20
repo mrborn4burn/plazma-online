@@ -1,0 +1,99 @@
+{
+  "pbakaus/impeccable": {
+    "rev": "6a5c946804d4429fbc04662917b5f1d1cd276be9",
+    "skills": {
+      "impeccable": {
+        "path": ".agents/skills/impeccable",
+        "sha256": "f4226b8f7470aebd2710d92127745de9092c09d00152f115775a9dc67ef3867c"
+      }
+    }
+  },
+  "Leonxlnx/taste-skill": {
+    "rev": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+    "skills": {
+      "design-taste-frontend": {
+        "path": "skills/taste-skill",
+        "sha256": "491b822a39543738c0eec1c14aa52c9a220e67e34c4cac75f3e95e6bacd4a553"
+      }
+    }
+  },
+  "heydamir/unslop": {
+    "rev": "896748a3220f50b16070b065941d9abba9e9b4f3",
+    "skills": {
+      "unslop": {
+        "path": "skills/unslop",
+        "sha256": "e3439a96fdd384ca362b38dff52baf2d87861c959832048e2e0828f0f38dfa28"
+      }
+    }
+  },
+  "emilkowalski/skills": {
+    "rev": "8191efe18fc813cc77854c0b7dc10960d18130fa",
+    "skills": {
+      "animate": {
+        "path": "skills/animate",
+        "sha256": "4e69e2bfb640c43b63e133cddee0ae0dd08bd632a251ed86190d60946d74acd7"
+      },
+      "animation-performance": {
+        "path": "skills/animation-performance",
+        "sha256": "61fb8ead42c15960def2bf7cfff75ab3f7df4a1f6caa751a4edbb5b2ef1f3230"
+      },
+      "animation-vocabulary": {
+        "path": "skills/animation-vocabulary",
+        "sha256": "371051880d34a830c8be81339b586e5bee198726682233fd62bc8c34dbeeef0e"
+      },
+      "break-ui": {
+        "path": "skills/break-ui",
+        "sha256": "bd009b5d805403a77b2ff913e2de0f2eb8a7049372c275c1d3042e8a6bfea378"
+      },
+      "choreograph": {
+        "path": "skills/choreograph",
+        "sha256": "9e1b45bc679b567efa2d62b0e26e2ed242ba8523daa6d8a03dd5a54a2a999d1b"
+      },
+      "emil-design-eng": {
+        "path": "skills/emil-design-eng",
+        "sha256": "6c80320bcfc27b016976e359161555b90d43261b6a087a55aa0aca45c96a8fce"
+      },
+      "find-animation-opportunities": {
+        "path": "skills/find-animation-opportunities",
+        "sha256": "717728244a33512f7075adab95793e56a3fef461b4be911b77a67956b85b3b88"
+      },
+      "fix-layout-shift": {
+        "path": "skills/fix-layout-shift",
+        "sha256": "757a4806a6c074a94b2e1b8799a0051d298ea9771c2a7be7cd67d5a3722c53b9"
+      },
+      "gestures": {
+        "path": "skills/gestures",
+        "sha256": "b4611e8242756f86e50cfbcf1dc7e933a71d0f9f89512f06a6ec7ede8b463408"
+      },
+      "improve-animations": {
+        "path": "skills/improve-animations",
+        "sha256": "c51d6996ed53a80266cebb585edfaac22da4c65e3f12cafbfdb15122069a4a27"
+      },
+      "interrupt-ui": {
+        "path": "skills/interrupt-ui",
+        "sha256": "3a6b88d9ea46d795483c9083d6597db47dbd63b775be3e22560e7a128ec32862"
+      },
+      "mobile-native": {
+        "path": "skills/mobile-native",
+        "sha256": "c089f167a2105a1aee593bc722ec587d92220a472c9b351be043e0cb621fd008"
+      },
+      "remove-animations": {
+        "path": "skills/remove-animations",
+        "sha256": "ca01a3e2133cf07fd518dfee8f6ce4c6fbf9f6b89bf9d66bbb4bbca55a356f78"
+      },
+      "review-animations": {
+        "path": "skills/review-animations",
+        "sha256": "c4955bb0b7cd2ef0575a63ddd5a47155cea36f2d07bdee01fb170507889088b9"
+      }
+    }
+  },
+  "medusajs/medusa-agent-skills": {
+    "rev": "91734f2d0f9e6add65161885e15aefacb2252f0a",
+    "skills": {
+      "storefront-best-practices": {
+        "path": "plugins/ecommerce-storefront/skills/storefront-best-practices",
+        "sha256": "702c81d3ebdbe26891d1f35e21d70f27468183906279dd19d7338ce81cf1e974"
+      }
+    }
+  }
+}

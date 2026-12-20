@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.cache/
+.taste-skill/
+test-results/
+playwright-report/
+.DS_Store
+.env*
+/docs/Исходное ТЗ.txt
