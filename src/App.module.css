@@ -141,9 +141,6 @@ dialog[open] {
   font-size: 0.9rem;
   color: var(--sub);
 }
-.popup dl {
-  margin-bottom: 18px;
-}
 .popup dl div {
   display: flex;
   justify-content: space-between;
@@ -151,6 +148,10 @@ dialog[open] {
   border-bottom: 1px solid var(--line);
   padding: 13px 0;
   font-size: 0.9rem;
+}
+.popup dl div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 .popup dt {
   color: var(--sub);

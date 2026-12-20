@@ -149,7 +149,6 @@ export default function App() {
               </div>
             ))}
           </dl>
-          <p className={s.note}>{payer.note}</p>
         </Popup>
       )}
       {panel === 'steps' && (

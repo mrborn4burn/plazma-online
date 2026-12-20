@@ -39,7 +39,6 @@ function Invoice({ invoice }: { invoice: NonNullable<OrderState['invoice']> }) {
           Не удалось скачать счёт. Попробуйте ещё раз.
         </p>
       )}
-      <p className={s.caption}>Учебный счёт № {invoice.number} · Не для оплаты</p>
     </>
   )
 }
