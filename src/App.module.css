@@ -47,8 +47,7 @@ main {
   border-radius: 10px;
   margin-right: 2px;
 }
-.payer > svg,
-.demo > svg:last-child {
+.payer > svg {
   color: var(--sub);
 }
 .short {
@@ -57,6 +56,7 @@ main {
   margin-left: 4px;
 }
 .title {
+  flex-wrap: wrap;
   justify-content: space-between;
   margin: var(--section-gap) 0 16px;
 }
@@ -83,7 +83,7 @@ main {
   padding: 7px 12px;
   z-index: 2;
 }
-.demo {
+.tour {
   background: white;
   border-radius: 10px;
   border: 1px solid #d8e0ea;
@@ -92,8 +92,11 @@ main {
   font-size: 0.86rem;
   font-weight: 500;
 }
-.demo > svg:first-child {
-  color: #475a75;
+.tour > svg:first-child {
+  color: var(--blue);
+}
+.compact {
+  display: none;
 }
 .footer {
   justify-content: space-between;
@@ -149,10 +152,6 @@ dialog[open] {
   font-weight: 550;
   margin: 20px 0 12px;
 }
-.note {
-  font-size: 0.9rem;
-  color: var(--sub);
-}
 .popup dl div {
   display: flex;
   justify-content: space-between;
@@ -172,34 +171,9 @@ dialog[open] {
   text-align: right;
   overflow-wrap: anywhere;
 }
-.choices {
-  display: grid;
-  gap: 6px;
-  margin-top: 16px;
-}
-.choices button {
-  text-align: left;
-  padding: 10px 13px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  font-weight: 570;
-  justify-content: space-between;
-}
-.choices button[aria-pressed='true'] {
-  background: #f2f7ff;
-  border-color: #5590ff;
-  color: #164ec0;
-}
-.choices small {
-  display: block;
-  color: var(--sub);
-  margin-top: 2px;
-  font-size: 0.81rem;
-  font-weight: 400;
-}
 @media (hover: hover) and (pointer: fine) {
-  .demo:hover,
-  .choices button:hover {
+  .tour:hover,
+  .allSteps button:hover {
     border-color: #8aaadc;
     background: #f8fbff;
   }
@@ -219,6 +193,9 @@ dialog[open] {
   }
   .brand {
     width: min(155px, 49vw);
+  }
+  .compact {
+    display: inline;
   }
   .company,
   .full {
@@ -240,7 +217,7 @@ dialog[open] {
   .title {
     margin: 8px 0;
   }
-  .demo {
+  .tour {
     gap: 6px;
     min-height: 36px;
     padding: 0 10px;
@@ -264,34 +241,53 @@ dialog[open] {
   }
 }
 @container page (width <= 24.9375rem) {
-  .demo > svg:last-child,
   .payer > svg {
     display: none;
   }
 }
 @container page (width <= 21.5rem) {
-  .demo {
+  .tour {
     padding-inline: 7px;
   }
-  .demo > svg:first-child {
+  .tour > svg:first-child {
     display: none;
   }
 }
 .allSteps {
-  padding-left: 22px;
+  padding: 0;
+  list-style: none;
 }
-.allSteps li {
-  padding: 10px 0 10px 5px;
-  font-size: 0.9rem;
+.allSteps li + li {
+  border-top: 1px solid var(--line);
+}
+.allSteps button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 11px;
+  border-radius: 10px;
+  text-align: left;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 0.91rem;
 }
 .allSteps strong {
-  font-weight: 590;
+  font-weight: 600;
 }
-.allSteps li[aria-current] {
+.allSteps span,
+.allSteps small {
+  font-size: 0.82rem;
+  color: var(--sub);
+}
+.allSteps small {
+  width: 100%;
+}
+.allSteps button[aria-current] {
   color: var(--blue);
+  background: var(--tint);
 }
-.allSteps p {
-  margin-top: 3px;
+.allSteps button[aria-current] span {
+  color: inherit;
 }
 @container page (width < 16rem) {
   .bar {

@@ -3,44 +3,44 @@ import type { OrderState, Position } from './order'
 
 export const scenarios = {
   received: {
-    name: 'Получена',
-    detail: 'Проверяем список товаров',
-    step: 0,
+    label: 'Получена',
+    help: 'Проверяем список товаров и реквизиты плательщика.',
+    tip: 'Чтобы увидеть первые цены и сроки, нажмите',
     heading: 'Заявка получена',
     note: 'Скоро начнём подбирать товары.',
   },
   selecting: {
-    name: 'Подбор · 7 из 10',
-    detail: 'Первые цены известны, счёт ещё готовится',
-    step: 1,
+    label: 'Подбор 7/10',
+    help: 'Семь позиций оценены. По остальным уточняем цены и сроки.',
+    tip: 'Чтобы увидеть ещё два товара и счёт на девять позиций, нажмите',
     heading: 'Подбираем товары',
     note: 'Уточняем цены и сроки для трёх позиций.',
   },
   partial: {
-    name: 'Подбор · 9 из 10',
-    detail: 'Исходная заявка со счётом',
-    step: 1,
+    label: 'Подбор 9/10',
+    help: 'Готов счёт на девять позиций. Тройник пока не входит в сумму.',
+    tip: 'Счёт можно скачать сейчас. Чтобы увидеть цену тройника, нажмите',
     heading: 'Подбираем товары',
     note: '',
   },
   ready: {
-    name: 'Предложение · 10 из 10',
-    detail: 'Пример с условной ценой десятой позиции',
-    step: 2,
+    label: 'Предложение',
+    help: 'Подобраны все десять позиций. Сверьте цены и сроки до согласования.',
+    tip: 'Чтобы увидеть заказ после согласования и оплаты, нажмите',
     heading: 'Предложение готово',
     note: 'Проверьте цены и сроки отгрузки.',
   },
   packing: {
-    name: 'Сборка',
-    detail: 'Заказ оплачен, товары комплектуются',
-    step: 3,
+    label: 'Сборка',
+    help: 'Оплата получена. Комплектуем заказ для отправки.',
+    tip: 'Чтобы проверить, какие товары уже отправлены, нажмите',
     heading: 'Собираем заказ',
     note: 'После сборки передадим товары на отгрузку. От вас пока ничего не требуется.',
   },
   shipped: {
-    name: 'Отгружено',
-    detail: 'Все товары переданы в доставку',
-    step: 4,
+    label: 'Отгрузка',
+    help: 'Передали товары в доставку. При получении сверьте их с заявкой.',
+    tip: 'Товары отгружены. Завершите тур, чтобы вернуться к исходному этапу.',
     heading: 'Заказ отгружен',
     note: 'Передали все товары в доставку. При получении сверьте их с составом заявки.',
   },
@@ -70,7 +70,7 @@ const pending = lines.find((item) => item.status === 'pending')
 
 function forScenario(item: Position, index: number, key: Scenario): Position {
   if (key === 'received' || (key === 'selecting' && index >= 7)) return noOffer(item)
-  if (scenarios[key].step >= 2 && item.id === pending?.id) {
+  if ((key === 'ready' || key === 'packing' || key === 'shipped') && item.id === pending?.id) {
     const price = 140000
     return {
       ...item,
@@ -86,7 +86,7 @@ function forScenario(item: Position, index: number, key: Scenario): Position {
 }
 
 export function getScenario(key: Scenario): OrderState {
-  const { heading, step, note } = scenarios[key]
+  const { heading, note } = scenarios[key]
   const items = lines.map((item, index) => forScenario(item, index, key))
   const paid = key === 'packing' || key === 'shipped'
   const originalPayment = source.paymentStatus === 'paid' ? 'paid' : 'unpaid'
@@ -94,7 +94,6 @@ export function getScenario(key: Scenario): OrderState {
     number: source.number,
     payer: source.payer,
     heading,
-    step,
     note,
     items,
     shipped: key === 'shipped',

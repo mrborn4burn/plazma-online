@@ -1,0 +1,255 @@
+.journey {
+  position: relative;
+  border-top: 1px solid var(--line);
+  scroll-margin-block: 16px;
+}
+.steps {
+  display: flex;
+  list-style: none;
+  padding: 8px 0 calc(var(--edge) - 8px);
+}
+.steps li {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.steps button {
+  width: calc(100% - 12px);
+  margin-inline: 6px;
+  padding: 8px 0;
+  border-radius: 10px;
+  color: var(--sub);
+  font-size: 0.82rem;
+  font-weight: 470;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1.2;
+}
+.steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  background: var(--line);
+  left: calc(50% + 16px);
+  top: 17px;
+  width: calc(100% - 32px);
+  height: 2px;
+}
+.steps li[data-done='true']::after {
+  background: #377afa;
+}
+.marker {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #d5ddea;
+  border-radius: 50%;
+  background: white;
+  flex-shrink: 0;
+}
+.marker svg {
+  stroke-width: 2.6;
+}
+.label {
+  text-align: center;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.steps button[aria-current] {
+  color: var(--blue);
+  font-weight: 610;
+}
+.steps button[aria-current] .marker {
+  border-color: #2466ee;
+  box-shadow: 0 0 0 4px var(--tint);
+}
+.steps li[data-done='false'] [aria-current] .marker::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2466ee;
+}
+.steps [data-done='true'] .marker {
+  background: #1e64e9;
+  color: white;
+  border: 0;
+}
+.steps :where(li:has([aria-current])) + li .marker {
+  color: var(--blue);
+  background: var(--tint);
+  border-color: #b8d1ff;
+}
+.journey:has(.guide) {
+  z-index: 4;
+}
+.steps button[data-highlighted] {
+  position: relative;
+  z-index: 1;
+  color: #1048af;
+  font-weight: 620;
+  background: var(--tint);
+  box-shadow:
+    inset 0 0 0 2px #2667e9,
+    0 0 0 4px white,
+    0 0 0 100vmax rgb(10 23 47 / 54%);
+}
+.journey[data-away] button[data-highlighted] {
+  box-shadow: none;
+}
+.steps button[data-highlighted] .marker {
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.guide {
+  position: absolute;
+  z-index: 2;
+  width: min(100%, 22rem);
+  max-height: calc(100dvh - 100px);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 16px 16px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 10px 40px #0a19343b;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.guide::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--pointer) - 9px);
+  top: -8px;
+  border: 9px solid transparent;
+  border-top: 0;
+  border-bottom-color: white;
+}
+.guide[data-side='above']::before {
+  top: auto;
+  bottom: -8px;
+  transform: rotate(180deg);
+}
+.stepCount {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--blue);
+  font-size: 0.82rem;
+  font-weight: 610;
+  margin-right: auto;
+}
+.guide p {
+  width: 100%;
+  line-height: 1.5;
+}
+.guide strong {
+  color: #1048af;
+  font-weight: 620;
+}
+.guide button {
+  font-size: 0.82rem;
+  min-height: 36px;
+  border-radius: 8px;
+  font-weight: 530;
+  gap: 5px;
+}
+.close {
+  width: 36px;
+  color: var(--sub);
+  margin-right: -6px;
+}
+.back {
+  padding-inline: 7px;
+  color: #425777;
+}
+.finish {
+  width: 100%;
+  background: var(--blue);
+  color: white;
+  margin-top: 6px;
+  padding-block: 7px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .steps button:hover {
+    background: #f0f5ff;
+    color: #114dbb;
+  }
+  .steps button:hover .label {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .close:hover,
+  .back:hover {
+    background: var(--tint);
+  }
+  .finish:hover {
+    background: #114ecc;
+  }
+}
+@container (width < 44rem) {
+  .steps button {
+    font-size: 0.76rem;
+    width: calc(100% - 8px);
+    margin-inline: 4px;
+  }
+}
+@container (width < 32.75rem) {
+  .outside,
+  .steps li:has(+ .outside)::after {
+    display: none;
+  }
+  .steps {
+    padding: 6px 3px calc(var(--edge) - 8px);
+  }
+  .steps button {
+    gap: 6px;
+  }
+  .guide {
+    padding: 8px 14px 14px;
+  }
+}
+@container (width < 21rem) or (32.75rem <= width < 38rem) {
+  .steps button {
+    font-size: 0.7rem;
+  }
+}
+@container (32.75rem <= width < 36rem) {
+  .steps li:nth-child(4) {
+    flex: 1.1;
+  }
+}
+@container (width < 18rem) {
+  .steps {
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .steps button {
+    flex-direction: row;
+    gap: 12px;
+    justify-content: flex-start;
+    padding: 10px 8px;
+    font-size: 0.75rem;
+  }
+  .label {
+    text-align: left;
+  }
+  .steps li:not(:last-child)::after {
+    top: calc(50% + 13px);
+    left: 21px;
+    width: 2px;
+    height: calc(100% - 22px);
+  }
+  .guide {
+    overflow-y: auto;
+  }
+}
+@media (max-height: 22rem) {
+  .guide {
+    overflow-y: auto;
+  }
+}

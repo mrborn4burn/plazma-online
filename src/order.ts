@@ -17,7 +17,6 @@ export type OrderState = {
   items: Position[]
   heading: string
   note: string
-  step: number
   shipped: boolean
   highlight?: Position
   invoice: { number: string; filename: string; url: string } | null
@@ -27,22 +26,6 @@ export type OrderState = {
 export type StatusFilter = 'all' | Position['status']
 export type ShippingFilter = { eta: string | null }
 type Filter = StatusFilter | ShippingFilter
-export const steps = [
-  { label: 'Получена', help: 'Проверяем список товаров и реквизиты плательщика.' },
-  {
-    label: 'Подбор товаров',
-    help: 'Ищем товары у поставщиков. Счёт на часть позиций может появиться до завершения подбора.',
-  },
-  {
-    label: 'Предложение',
-    help: 'Когда все позиции подобраны, проверьте товары, количество, цены и сроки.',
-  },
-  { label: 'Сборка', help: 'После согласования и оплаты комплектуем товары к отправке.' },
-  {
-    label: 'Отгрузка',
-    help: 'Передаём товары в отгрузку. Срок для каждой позиции отсчитывается от оплаты.',
-  },
-]
 export function lineCost(item: Position) {
   return item.status === 'matched' && item.unitPriceKopecks !== null
     ? item.quantity * item.unitPriceKopecks

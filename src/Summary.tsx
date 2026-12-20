@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { ArrowDown, Check, CircleHelp, Download, FileClock, LoaderCircle } from 'lucide-react'
-import { lineCost, money, steps, summarize, type OrderState } from './order'
+import { useState, type ReactNode } from 'react'
+import { ArrowDown, CircleHelp, Download, FileClock, LoaderCircle } from 'lucide-react'
+import { lineCost, money, summarize, type OrderState } from './order'
 import { Supply } from './Supply'
 import s from './Summary.module.css'
 
@@ -46,9 +46,11 @@ function Invoice({ invoice }: { invoice: NonNullable<OrderState['invoice']> }) {
 
 export function Summary({
   order,
+  children,
   showSteps,
   showItem,
 }: {
+  children: ReactNode
   order: OrderState
   showSteps: () => void
   showItem: (id?: number) => void
@@ -119,29 +121,7 @@ export function Summary({
           </div>
           <Supply className={s.drawing} />
         </div>
-        <ol className={s.steps} aria-label="Этапы обработки" data-complete={order.shipped}>
-          {steps.map(({ label }, i) => (
-            <li
-              key={label}
-              aria-current={i === order.step ? 'step' : undefined}
-              className={
-                order.shipped || i < order.step ? s.done : i === order.step ? s.current : ''
-              }
-            >
-              <span className={s.marker}>
-                {(order.shipped || i < order.step) && <Check size={13} strokeWidth={3.2} />}
-              </span>
-              <span className="visuallyHidden">
-                {order.shipped || i < order.step
-                  ? 'Пройдено. '
-                  : i === order.step
-                    ? 'Сейчас. '
-                    : 'Далее. '}
-              </span>
-              <span className={s.stepLabel}>{label}</span>
-            </li>
-          ))}
-        </ol>
+        {children}
       </section>
       <section aria-label="Стоимость и оплата" className={'surface ' + s.financial}>
         <div className={s.top}>
@@ -171,7 +151,6 @@ export function Summary({
             'Стоимость появится, когда мы подберём первые товары.'
           )}
         </p>
-        {!order.payment && <p className={s.caption}>Оплата пока не требуется</p>}
         {order.invoice ? (
           <Invoice invoice={order.invoice} />
         ) : paid ? (

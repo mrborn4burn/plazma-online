@@ -44,18 +44,18 @@ test('switches scenarios with the correct invoice and amount, can return to orig
 }) => {
   for (const [label, cost] of [
     ['Получена', 'Пока не рассчитан'],
-    ['7 из 10', '65 844'],
-    ['10 из 10', '137 386'],
-    ['9 из 10', '131 786'],
+    ['Подбор 7/10', '65 844'],
+    ['Предложение', '137 386'],
+    ['Подбор 9/10', '131 786'],
   ]) {
-    await page.getByRole('button', { name: 'Демо-сценарий' }).click()
+    await page.getByRole('button', { name: 'Все этапы обработки' }).click()
     await page
       .getByRole('dialog')
       .getByRole('button', { name: new RegExp(label) })
       .click()
     await expect(page.locator('main')).toContainText(cost)
     await expect(page.getByRole('button', { name: /Скачать счёт/ })).toHaveCount(
-      label === '9 из 10' ? 1 : 0,
+      label === 'Подбор 9/10' ? 1 : 0,
     )
   }
 })
@@ -119,16 +119,16 @@ test('all stages are explained on a phone, including the next step', async ({ pa
   await page.setViewportSize({ width: 320, height: 740 })
   await page.getByRole('button', { name: 'Все этапы обработки' }).click({ timeout: 2000 })
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('listitem')).toHaveCount(5)
-  await expect(dialog.locator('[aria-current=step]')).toContainText('Подбор товаров')
+  await expect(dialog.getByRole('listitem')).toHaveCount(6)
+  await expect(dialog.locator('[aria-current=step]')).toContainText('Подбор 9/10')
   await expect(dialog).toContainText('Отгрузка')
   await page.keyboard.press('Escape')
 })
 
 test('switches every scenario on small devices without overflowing', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 730 })
-  for (const option of ['Получена', '7 из 10', '10 из 10', '9 из 10']) {
-    await page.getByRole('button', { name: 'Демо-сценарий' }).click()
+  for (const option of ['Получена', 'Подбор 7/10', 'Предложение', 'Подбор 9/10']) {
+    await page.getByRole('button', { name: 'Все этапы обработки' }).click()
     await page
       .getByRole('dialog')
       .getByRole('button', { name: new RegExp(option) })
@@ -256,15 +256,12 @@ for (const width of [1280, 390]) {
     await expect(target).toContainText('Ожидает подбора')
     await page.getByRole('link', { name: 'К началу заявки' }).click()
     await expect(page.getByRole('heading', { name: /Заявка №/ })).toBeInViewport()
-    await page.getByRole('button', { name: 'Демо-сценарий' }).click()
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: /10 из 10/ })
-      .click()
+    await page.getByRole('button', { name: 'Все этапы обработки' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Предложение' }).click()
     const overview = page.getByRole('region', { name: 'Обработка заявки' })
     await expect(overview).toContainText(/4\sшт\.\s×\s1\s400\s₽/)
     await expect(overview).toContainText(/\+5\s600\s₽/)
-    await expect(page.getByText('Оплата пока не требуется')).toBeVisible()
+    await expect(page.getByText('Оплата пока не требуется')).toHaveCount(0)
     await expect(page.getByText('Не оплачено')).toHaveCount(0)
     await page.getByRole('button', { name: /Добавили тройник/ }).click()
     await expect(target).toBeFocused()
@@ -315,18 +312,12 @@ test('invoice scope and grouped shipping remain accessible when switching scenar
   await page.getByRole('button', { name: /Срок уточняется/ }).click()
   await expect(page.getByRole('article')).toHaveCount(1)
   await expect(page.getByRole('article')).not.toContainText('₽')
-  await page.getByRole('button', { name: 'Демо-сценарий' }).click()
+  await page.getByRole('button', { name: 'Все этапы обработки' }).click()
   await audit()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /10 из 10/ })
-    .click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Предложение' }).click()
   await audit()
-  await page.getByRole('button', { name: 'Демо-сценарий' }).click()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /9 из 10/ })
-    .click()
+  await page.getByRole('button', { name: 'Все этапы обработки' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Подбор 9/10' }).click()
   await expect(page.getByRole('region', { name: 'Стоимость и оплата' })).toContainText(
     /Счёт на 9 позиций/,
   )
@@ -380,15 +371,13 @@ test('demonstrates paid assembly and completed shipment without the earlier invo
 }) => {
   for (const width of [1440, 375, 320]) {
     await page.setViewportSize({ width, height: 740 })
-    for (const name of ['Сборка', 'Отгружено']) {
-      await page.getByRole('button', { name: 'Демо-сценарий' }).click()
+    for (const name of ['Сборка', 'Отгрузка']) {
+      await page.getByRole('button', { name: 'Все этапы обработки' }).click()
       const dialog = page.getByRole('dialog')
-      await expect(dialog.locator('button[aria-pressed]')).toHaveCount(6)
+      await expect(dialog.getByRole('listitem')).toHaveCount(6)
       await dialog.getByRole('button', { name: new RegExp('^' + name) }).click()
       const progress = page.getByRole('region', { name: 'Обработка заявки' })
-      await expect(progress.locator('[aria-current=step]')).toContainText(
-        name === 'Сборка' ? 'Сборка' : 'Отгрузка',
-      )
+      await expect(progress.locator('[aria-current=step]')).toContainText(name)
       const finances = page.getByRole('region', { name: 'Стоимость и оплата' })
       await expect(finances).toContainText(/137\s386/)
       await expect(finances.getByText('Оплачено', { exact: true })).toBeVisible()

@@ -49,11 +49,8 @@ test('assembles the load once in WebGL over three seconds without moving the car
   await expect(image).toBeVisible()
   expect(await image.boundingBox()).toEqual(bounds)
   await page.clock.resume()
-  await page.getByRole('button', { name: 'Демо-сценарий' }).click()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /7 из 10/ })
-    .click()
+  await page.getByRole('button', { name: 'Все этапы обработки' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Подбор 7/10' }).click()
   await expect(card).toContainText('7 из 10')
   await expect(canvas).toHaveCount(0)
   await expect(image).toBeVisible()
