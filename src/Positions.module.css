@@ -1,5 +1,5 @@
 .list {
-  overflow: hidden;
+  overflow: clip;
 }
 .toolbar {
   display: grid;
@@ -87,12 +87,19 @@
 }
 .list table {
   width: 100%;
-  border-collapse: collapse;
+  border-spacing: 0;
   table-layout: fixed;
-  line-height: 1.45;
+  line-height: 1.48;
   font-size: 0.9125rem;
 }
-.list tr {
+.list thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f6f8fc;
+  box-shadow: 0 1px var(--line);
+}
+.list tr > * {
   border-top: 1px solid var(--line);
 }
 .list th,
@@ -100,15 +107,14 @@
   text-align: left;
   padding: 19px 12px;
   vertical-align: top;
-  font-weight: 400;
+  font-weight: 420;
   overflow-wrap: anywhere;
 }
 .list thead th {
-  background: #f7f9fc;
   padding-block: 13px;
-  color: #53637a;
-  font-size: 0.8rem;
-  font-weight: 520;
+  color: #43556f;
+  font-size: 0.8125rem;
+  font-weight: 570;
   vertical-align: middle;
 }
 .list tr > :nth-child(1) {
@@ -145,7 +151,7 @@
   white-space: nowrap;
 }
 .list td:nth-child(6) {
-  font-weight: 620;
+  font-weight: 650;
 }
 .list td:nth-child(7) {
   font-size: 0.875rem;
@@ -159,7 +165,7 @@
   margin-top: 3px;
 }
 .product {
-  font-weight: 520;
+  font-weight: 540;
 }
 .wait {
   display: inline-flex;
@@ -276,10 +282,11 @@
   }
   .cards h3 {
     color: #35445b;
+    font-family: var(--text);
     font-size: 0.94rem;
     font-weight: 440;
     line-height: 1.42;
-    letter-spacing: 0;
+    letter-spacing: -0.012em;
     margin: 4px 0 14px;
   }
   .product {

@@ -3,7 +3,6 @@
   border-bottom: 1px solid var(--line);
 }
 .bar,
-.brand,
 .title,
 .heading,
 .footer {
@@ -14,12 +13,8 @@
   height: 76px;
 }
 .brand {
-  gap: 9px;
-  font-weight: 720;
-  font-size: 1.38rem;
-  letter-spacing: -0.04em;
-}
-.brand img {
+  width: 204px;
+  height: auto;
   margin-left: -2px;
 }
 .sub {
@@ -206,12 +201,7 @@ dialog[open] {
     height: 62px;
   }
   .brand {
-    gap: 6px;
-    font-size: 1.1rem;
-  }
-  .brand img {
-    width: 29px;
-    height: 29px;
+    width: min(155px, 49vw);
   }
   .company,
   .full {

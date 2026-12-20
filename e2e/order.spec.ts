@@ -143,3 +143,48 @@ test('switches every scenario on small devices without overflowing', async ({ pa
     ).toBe(true)
   }
 })
+
+test('column labels stay aligned at the top of the viewport during table scroll', async ({
+  page,
+}) => {
+  for (const width of [961, 1440]) {
+    await page.setViewportSize({ width, height: 640 })
+    await page.evaluate(() => document.fonts.ready)
+    const labels = page.getByRole('columnheader')
+    await expect(labels).toHaveCount(7)
+    const top = await page
+      .locator('thead')
+      .evaluate((el) => el.getBoundingClientRect().top + scrollY)
+    for (const y of [top + 120, top + 390]) {
+      await page.evaluate((offset) => scrollTo(0, offset), y)
+      const aligned = await labels.evaluateAll((headers) => {
+        const cells = document.querySelector('tbody tr')!.children
+        return headers.every((header, i) => {
+          const rect = header.getBoundingClientRect()
+          return (
+            Math.abs(rect.top) <= 1 &&
+            Math.abs(rect.left - cells[i].getBoundingClientRect().left) <= 1 &&
+            document.elementFromPoint(rect.left + 6, rect.top + 6) === header
+          )
+        })
+      })
+      expect(aligned, 'pinned and unobscured at ' + width).toBe(true)
+    }
+    await page.evaluate(() => scrollTo(0, 0))
+    await expect
+      .poll(() => labels.first().evaluate((el) => el.getBoundingClientRect().top))
+      .toBeGreaterThan(100)
+  }
+})
+
+test('mobile text enlargement keeps the next stage readable as one word', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addStyleTag({ content: ':root {font-size: 150% !important}' })
+  await page.evaluate(() => document.fonts.ready)
+  const next = page.getByText('Предложение', { exact: true })
+  await expect(next).toBeVisible()
+  const lineCount = await next.evaluate(
+    (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+  )
+  expect(lineCount).toBeLessThan(1.1)
+})

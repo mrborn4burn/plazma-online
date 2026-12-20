@@ -16,7 +16,8 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"tests/*.ts\" \"e2e/*.ts\" \"*.config.ts\""
   },
   "dependencies": {
-    "@fontsource-variable/golos-text": "^5.2.0",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/manrope": "^5.3.2",
     "lucide-react": "^0.577.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

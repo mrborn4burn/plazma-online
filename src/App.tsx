@@ -84,10 +84,7 @@ export default function App() {
       </a>
       <header className={s.header}>
         <div className={'container ' + s.bar}>
-          <div className={s.brand}>
-            <img src="./logo.svg" width="36" height="36" alt="" />
-            Plazma-Online
-          </div>
+          <img className={s.brand} src="./logo.svg" width="230" height="40" alt="Plazma-Online" />
           <span className={s.sub}>Кабинет покупателя</span>
           <button
             className={s.payer}

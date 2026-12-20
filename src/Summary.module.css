@@ -7,6 +7,7 @@
 .status {
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
   overflow: hidden;
 }
 .lead {
@@ -111,6 +112,9 @@
 }
 .stepLabel {
   text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  max-width: calc(100% - 4px);
 }
 .marker {
   display: grid;
@@ -161,9 +165,10 @@
   justify-content: space-between;
 }
 .top h2 {
+  font-family: var(--text);
   font-size: 0.97rem;
-  font-weight: 540;
-  letter-spacing: -0.01em;
+  font-weight: 560;
+  letter-spacing: -0.018em;
 }
 .unpaid {
   display: flex;
@@ -185,8 +190,9 @@
   border-radius: 50%;
 }
 .amount {
-  font-weight: 650;
-  font-size: 2.35rem;
+  font-family: var(--heading);
+  font-weight: 780;
+  font-size: 2.45rem;
   line-height: 1.2;
   letter-spacing: -0.04em;
   margin: 11px 0 9px;
@@ -353,8 +359,7 @@
     padding: 15px 3px;
   }
   .steps li {
-    font-size: 0.76rem;
-    white-space: nowrap;
+    font-size: 0.75rem;
   }
   .steps li:has(~ .done),
   .steps:has(.current:not(:first-child)) .current + li ~ li,
@@ -366,7 +371,7 @@
     display: none;
   }
   .heading {
-    width: 72%;
+    width: 74%;
     margin-block: -6px;
   }
   .heading button {
@@ -420,5 +425,30 @@
   }
   .heading {
     width: 78%;
+  }
+}
+/* Keep full stage names when a narrow screen and large text leave too little room. */
+@container (width < 18rem) {
+  .steps {
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px var(--pad);
+  }
+  .steps li {
+    flex-direction: row;
+    gap: 12px;
+    font-size: 0.8rem;
+  }
+  .steps li:not(:last-child)::after {
+    top: calc(50% + 13px);
+    left: 9px;
+    width: 2px;
+    height: calc(100% - 12px);
+  }
+  .marker {
+    flex-shrink: 0;
+  }
+  .stepLabel {
+    text-align: left;
   }
 }
