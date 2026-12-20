@@ -198,6 +198,14 @@ test('wordmark is an unselectable vector with outlined lettering', async ({ page
     return el.currentSrc
   })
   expect(url).toMatch(/\/logo\.svg(?:\?|$)/)
+  const requests = await page.evaluate(
+    (src) =>
+      performance
+        .getEntriesByName(src, 'resource')
+        .map((e) => (e as PerformanceResourceTiming).initiatorType),
+    url,
+  )
+  expect(requests).toEqual(['link'])
   const response = await page.request.get(url)
   expect(response.headers()['content-type']).toContain('image/svg+xml')
   const markup = await response.text()

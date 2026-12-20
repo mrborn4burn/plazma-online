@@ -9,6 +9,14 @@
     <title>Заявка №853933 · Кабинет покупателя · PlazmaOnline</title>
   </head>
   <body>
+    <!-- Vite adds the app script and CSS at the end of head. Let those requests start first. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/fonts/inter-rub.woff2?no-inline" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/fonts/manrope-rub.woff2?no-inline" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/fonts/inter-latin.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/fonts/manrope-ru.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/fonts/inter-ru.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/fonts/manrope-latin.woff2" />
+    <link rel="preload" as="image" type="image/svg+xml" href="/logo.svg?v=2" />
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
