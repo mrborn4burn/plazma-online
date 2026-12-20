@@ -1,8 +1,0 @@
-{
-  "devDependencies": {
-    "playwright-core": "1.66.0"
-  },
-  "name": "plazma-design-tools",
-  "private": true,
-  "type": "module"
-}
