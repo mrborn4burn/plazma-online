@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run tests",
     "test:e2e": "playwright test",
-    "deploy": "npm run build && gh-pages -d dist --nojekyll",
+    "deploy": "npm run build && gh-pages -d dist --nojekyll --remove \"{**/*,.agents/**,.agents/.gitignore,.gitignore,.prettierrc}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"tests/*.ts\" \"e2e/*.ts\" \"*.config.ts\""
   },
   "dependencies": {
