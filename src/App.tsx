@@ -1,9 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Building2, Check, ChevronDown, Copy, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowUp, Building2, Check, ChevronDown, Copy, SlidersHorizontal, X } from 'lucide-react'
 import source from './data/order.json'
 import { scenarios, choices, steps, getScenario, type Scenario } from './order'
 import { Summary } from './Summary'
-import { Positions } from './Positions'
+import { Positions, type PositionList } from './Positions'
 import s from './App.module.css'
 
 type Panel = 'demo' | 'payer' | 'steps'
@@ -75,6 +75,7 @@ function CopyNumber() {
 export default function App() {
   const [mode, setMode] = useState<Scenario>('partial')
   const [panel, setPanel] = useState<Panel | null>(null)
+  const list = useRef<PositionList>(null)
   const order = getScenario(mode)
 
   return (
@@ -84,7 +85,14 @@ export default function App() {
       </a>
       <header className={s.header}>
         <div className={'container ' + s.bar}>
-          <img className={s.brand} src="./logo.svg" width="230" height="40" alt="Plazma-Online" />
+          <img
+            className={s.brand}
+            src="./logo.svg?v=2"
+            width="221"
+            height="40"
+            alt="PlazmaOnline"
+            draggable={false}
+          />
           <span className={s.sub}>Кабинет покупателя</span>
           <button
             className={s.payer}
@@ -120,15 +128,22 @@ export default function App() {
             <ChevronDown size={15} />
           </button>
         </div>
-        <Summary key={mode} order={order} showSteps={() => setPanel('steps')} />
+        <Summary
+          key={mode}
+          order={order}
+          showSteps={() => setPanel('steps')}
+          showItem={(id) => list.current?.reveal(id)}
+        />
         <div className="visuallyHidden" role="status">
           {order.heading}. {order.note}
         </div>
-        <Positions key={'list-' + mode} items={order.items} />
+        <Positions ref={list} key={'list-' + mode} items={order.items} />
       </main>
       <footer className={'container ' + s.footer}>
-        <span>Plazma-Online</span>
         <span>Демонстрационный кабинет · Все данные учебные</span>
+        <a href="#content">
+          <ArrowUp size={16} />К началу заявки
+        </a>
       </footer>
       {panel === 'payer' && (
         <Popup title="Реквизиты плательщика" close={() => setPanel(null)}>

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { parse } from 'csv-parse/sync'
 import { readFileSync } from 'node:fs'
 import order from '../src/data/order.json'
-import { getScenario, summarize, filterItems, money } from '../src/order'
+import { getScenario, summarize, filterItems, money, shippingGroups } from '../src/order'
 
 it('keeps the original ten positions consistent with the independent CSV', () => {
   const rows = parse<Record<string, string>>(readFileSync('tests/positions.csv'), {
@@ -60,4 +60,38 @@ it('searches both names and supplier codes, respects the chosen filter', () => {
   expect(filterItems(items, 'all', 'demo-009')[0].id).toBe(9)
   expect(filterItems(items, 'pending', 'DN160/110')).toHaveLength(1)
   expect(filterItems(items, 'matched', 'DN160/110')).toHaveLength(0)
+})
+
+it('recognizes copied dimensions, different multiplication signs, spaces and SKU punctuation', () => {
+  const items = getScenario('partial').items
+  for (const query of ['DN 110x3.2', 'dn110 х 3,2', 'DN110×3,2', 'DEMO 001', 'DEMO‑001']) {
+    expect(
+      filterItems(items, 'all', query).map((item) => item.id),
+      query,
+    ).toEqual([1])
+  }
+  expect(filterItems(items, 'all', '3000\u00a0мм').map((item) => item.id)).toEqual([1, 8])
+  expect(filterItems(items, 'all', 'DN 110')).toHaveLength(8)
+  expect(filterItems(items, 'all', 'тройник dn 160 / 110')).toHaveLength(1)
+  expect(filterItems(items, 'all', 'DN110×3,3')).toHaveLength(0)
+})
+
+it('does not request payment while the invoice for a changed order is pending', () => {
+  expect(getScenario('ready').payment).toBeNull()
+  expect(getScenario('partial').payment).toBe('unpaid')
+})
+
+it('summarizes shipping times independently of filters and excludes the unpriced row', () => {
+  const items = getScenario('partial').items
+  expect(shippingGroups(items)).toEqual([
+    { eta: '2-3 рабочих дня после оплаты', size: 7, total: 6584400 },
+    { eta: '5-7 рабочих дней после оплаты', size: 2, total: 6594200 },
+    { eta: null, size: 1, total: null },
+  ])
+  expect(shippingGroups(getScenario('received').items)).toEqual([
+    { eta: null, size: 10, total: null },
+  ])
+  expect(shippingGroups([])).toEqual([])
+  expect(filterItems(items, { eta: null }, '')).toEqual(items.slice(9))
+  expect(filterItems(items, { eta: items[7].shippingEta }, 'клапан')).toEqual(items.slice(8, 9))
 })

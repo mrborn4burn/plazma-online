@@ -1,7 +1,7 @@
 import source from './data/order.json'
 
 export type Position = (typeof source.items)[number]
-export type Filter = 'all' | 'matched' | 'pending'
+export type Filter = 'all' | 'matched' | 'pending' | { eta: string | null }
 export const steps = [
   { label: 'Получена', help: 'Проверяем список товаров и реквизиты плательщика.' },
   {
@@ -38,14 +38,14 @@ export const scenarios = {
     detail: 'Исходная заявка с учебным счётом',
     step: 1,
     heading: 'Подбираем товары',
-    note: 'Осталось подобрать тройник DN160/110 45°. От вас пока ничего не требуется.',
+    note: 'От вас пока ничего не требуется.',
   },
   ready: {
     name: 'Предложение · 10 из 10',
     detail: 'Пример с условной ценой десятой позиции',
     step: 2,
     heading: 'Предложение готово',
-    note: 'Проверьте состав и сроки отгрузки. Для примера добавили тройник по 1 400 ₽ за штуку.',
+    note: 'Проверьте цены и сроки отгрузки.',
   },
 }
 export type Scenario = keyof typeof scenarios
@@ -81,11 +81,14 @@ function forScenario(item: Position, key: Scenario): Position {
 }
 
 export function getScenario(key: Scenario) {
+  const items = source.items.map((item) => forScenario(item, key))
   return {
     ...scenarios[key],
-    items: source.items.map((item) => forScenario(item, key)),
+    items,
+    highlight:
+      key === 'partial' || key === 'ready' ? items.find((item) => item.id === 10) : undefined,
     invoice: key === 'partial' ? source.invoice : null,
-    payment: key === 'received' || key === 'selecting' ? null : source.paymentStatus,
+    payment: key === 'partial' ? source.paymentStatus : null,
   }
 }
 export type OrderState = ReturnType<typeof getScenario>
@@ -113,13 +116,36 @@ const rubles = new Intl.NumberFormat('ru-RU', {
 })
 export const money = (kopecks: number) => rubles.format(kopecks / 100)
 
+export function shippingGroups(items: Position[]) {
+  const groups = new Map<string | null, Position[]>()
+  for (const item of items) {
+    const group = groups.get(item.shippingEta)
+    if (group) group.push(item)
+    else groups.set(item.shippingEta, [item])
+  }
+  return Array.from(groups, ([eta, rows]) => {
+    const { size, total } = summarize(rows)
+    return { eta, size, total }
+  })
+}
+
+function searchKey(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/[\s\u2010-\u2014-]+/gu, '')
+    .replace(/(\d)[xх×](?=\d)/gu, '$1×')
+    .replace(/(\d)\.(?=\d)/gu, '$1,')
+}
+
 export function filterItems(items: Position[], filter: Filter, query: string) {
-  const search = query.trim().toLowerCase()
+  const search = searchKey(query)
   return items.filter(
     (item) =>
-      (filter === 'all' || filter === item.status) &&
-      [item.clientName, item.supplierName, item.supplierSku].some((field) =>
-        field?.toLowerCase().includes(search),
+      (typeof filter === 'object'
+        ? item.shippingEta === filter.eta
+        : filter === 'all' || filter === item.status) &&
+      [item.clientName, item.supplierName, item.supplierSku].some(
+        (field) => field && searchKey(field).includes(search),
       ),
   )
 }

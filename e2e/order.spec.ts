@@ -188,3 +188,140 @@ test('mobile text enlargement keeps the next stage readable as one word', async 
   )
   expect(lineCount).toBeLessThan(1.1)
 })
+
+test('wordmark is an unselectable vector with outlined lettering', async ({ page }) => {
+  const brand = page.locator('header img')
+  await expect(brand).toHaveAttribute('alt', 'PlazmaOnline')
+  const url = await brand.evaluate((el: HTMLImageElement) => el.currentSrc)
+  const response = await page.request.get(url)
+  expect(response.headers()['content-type']).toContain('image/svg+xml')
+  const markup = await response.text()
+  expect(markup).not.toMatch(/<(text|image|foreignObject)\b|Plazma-Online/i)
+  expect(markup.match(/<path/g)?.length).toBeGreaterThan(10)
+  await expect(brand).toHaveCSS('user-select', 'none')
+  await expect(page.locator('header')).not.toContainText(/Plazma/i)
+})
+
+test('search recovers matches outside the current filter and restores keyboard focus', async ({
+  page,
+}) => {
+  const input = page.getByRole('searchbox')
+  await page.getByRole('button', { name: /Ожидают подбора/ }).click()
+  await expect(page.getByText(/Позиция не входит в итог/).filter({ visible: true })).toBeVisible()
+  await input.fill('DN 110x3.2')
+  await page.getByRole('button', { name: /Показать во всей заявке/ }).click()
+  await expect(input).toBeFocused()
+  await expect(input).toHaveValue('DN 110x3.2')
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await input.fill('не найдено')
+  await page.getByRole('button', { name: 'Сбросить фильтры' }).click()
+  await expect(input).toBeFocused()
+  await expect(input).toHaveValue('')
+})
+
+for (const width of [1280, 390]) {
+  test(
+    'shipping totals filter the order without changing the invoice at ' + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 840 })
+      const toggle = page.getByRole('button', { name: 'Сроки отгрузки' })
+      await toggle.click()
+      const summary = page.getByRole('group', { name: /Отгрузка после оплаты/ })
+      await expect(summary).toContainText(/65\s844/)
+      await expect(summary).toContainText(/65\s942/)
+      await summary.getByRole('button', { name: /5–7 рабочих дней/ }).click()
+      const rows = width > 960 ? page.locator('tbody tr') : page.getByRole('article')
+      await expect(rows).toHaveCount(2)
+      await expect(rows.last()).toContainText('DEMO-009')
+      await expect(page.getByRole('region', { name: /Стоимость/ })).toContainText(/131\s786/)
+      await page.getByRole('button', { name: 'Сбросить срок отгрузки' }).click()
+      await expect(rows).toHaveCount(10)
+      await expect(toggle).toBeFocused()
+    },
+  )
+
+  test('jumps to the pending row and explains the new price at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 770 })
+    await page.getByRole('searchbox').fill('клапан')
+    const target = width > 960 ? page.locator('tbody tr').last() : page.getByRole('article').last()
+    await page.getByRole('button', { name: /Осталось подобрать тройник/ }).click()
+    await expect(target).toBeFocused()
+    await expect(target).toBeInViewport({ ratio: 0.8 })
+    await expect(target).toContainText('Ожидает подбора')
+    await page.getByRole('link', { name: 'К началу заявки' }).click()
+    await expect(page.getByRole('heading', { name: /Заявка №/ })).toBeInViewport()
+    await page.getByRole('button', { name: 'Демо-сценарий' }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /10 из 10/ })
+      .click()
+    const overview = page.getByRole('region', { name: 'Обработка заявки' })
+    await expect(overview).toContainText(/4\sшт\.\s×\s1\s400\s₽/)
+    await expect(overview).toContainText(/\+5\s600\s₽/)
+    await expect(page.getByText('Оплата пока не требуется')).toBeVisible()
+    await expect(page.getByText('Не оплачено')).toHaveCount(0)
+    await page.getByRole('button', { name: /Добавили тройник/ }).click()
+    await expect(target).toBeFocused()
+    await expect(target).toBeInViewport({ ratio: 0.8 })
+    await expect(target).toContainText('DEMO-010')
+  })
+}
+
+test('reflows the order and shipping summary when text doubles', async ({ page }) => {
+  await page.addStyleTag({ content: ':root {font-size:200% !important}' })
+  await page.getByRole('button', { name: 'Сроки отгрузки' }).click()
+  for (const width of [320, 390, 768, 961, 1200, 1440]) {
+    await page.setViewportSize({ width, height: 850 })
+    await page.evaluate(() => document.fonts.ready)
+    const overflow = await page
+      .locator('body,header,main,main section,main div,button,th,td,article,h1,h2,h3,p,footer')
+      .evaluateAll((els) =>
+        els
+          .filter((el) => el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 2)
+          .map((el) => [el.tagName, el.className]),
+      )
+    expect(overflow, 'zoom at ' + width).toEqual([])
+  }
+})
+
+test('filtered subtotal stays distinguishable from the overall estimate', async ({ page }) => {
+  await page.getByRole('button', { name: 'Сроки отгрузки' }).click()
+  await page.getByRole('button', { name: /5–7 рабочих дней/ }).click()
+  const list = page.getByRole('region', { name: 'Состав заявки' })
+  await expect(list).toContainText(/По фильтру\s+65\s942\s₽/)
+  await expect(list).toContainText(/Предварительный итог по заявке\s*131\s786\s₽/)
+})
+
+test('invoice scope and grouped shipping remain accessible when switching scenarios', async ({
+  page,
+}) => {
+  const audit = async () => {
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+    expect(
+      result.violations.map((v) => [v.id, v.nodes[0].target, v.nodes[0].failureSummary]),
+    ).toEqual([])
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: 'Сроки отгрузки' }).click()
+  await audit()
+  await page.getByRole('button', { name: /Срок уточняется/ }).click()
+  await expect(page.getByRole('article')).toHaveCount(1)
+  await expect(page.getByRole('article')).not.toContainText('₽')
+  await page.getByRole('button', { name: 'Демо-сценарий' }).click()
+  await audit()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /10 из 10/ })
+    .click()
+  await audit()
+  await page.getByRole('button', { name: 'Демо-сценарий' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /9 из 10/ })
+    .click()
+  await expect(page.getByRole('region', { name: 'Стоимость и оплата' })).toContainText(
+    /Счёт на 9 позиций/,
+  )
+})

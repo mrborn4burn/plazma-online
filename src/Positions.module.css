@@ -3,12 +3,75 @@
 }
 .toolbar {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 10px;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px 22px;
   align-items: center;
   padding: 20px var(--pad) 0;
 }
+.shippingToggle {
+  color: #344d6b;
+  gap: 7px;
+  font-weight: 500;
+  font-size: 0.87rem;
+  min-height: 40px;
+  border-radius: 6px;
+  justify-self: end;
+}
+.shippingToggle[aria-expanded='true'] {
+  color: var(--blue);
+}
+.shippingToggle[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.schedule {
+  grid-column: 1/-1;
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  background: #f5f8fc;
+  border-radius: 12px;
+  font-size: 0.88rem;
+}
+.schedule p {
+  color: var(--sub);
+  font-size: 0.8rem;
+  margin: 0 10px 4px;
+}
+.schedule button {
+  min-height: 44px;
+  background: white;
+  border-radius: 7px;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr auto auto;
+  text-align: left;
+  padding: 6px 10px;
+}
+.schedule button span:nth-child(2) {
+  color: var(--sub);
+}
+.schedule strong {
+  font-weight: 610;
+  font-variant-numeric: tabular-nums;
+}
+.schedule svg {
+  color: var(--blue);
+}
+.selection {
+  background: var(--tint);
+  color: #1149ab;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-inline: var(--pad);
+  min-height: 44px;
+  font-size: 0.87rem;
+}
+.selection button {
+  color: inherit;
+  margin-left: auto;
+}
 .search {
+  grid-column: 3;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -101,6 +164,20 @@
 }
 .list tr > * {
   border-top: 1px solid var(--line);
+}
+.list [data-position]:focus {
+  outline: none;
+  background: #f0f6ff;
+  animation: reveal 1.3s ease-out;
+}
+.list [data-position]:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -3px;
+}
+@keyframes reveal {
+  from {
+    background: #cfe3ff;
+  }
 }
 .list th,
 .list td {
@@ -199,6 +276,22 @@
 .noItems button {
   color: var(--blue);
   min-height: 44px;
+  display: flex;
+  margin-inline: auto;
+}
+.noItems button + button {
+  font-size: 0.85rem;
+  color: var(--sub);
+}
+.excluded,
+.subtotal {
+  margin-right: auto;
+  font-size: 0.85rem;
+}
+.subtotal b {
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
 }
 .total {
   display: flex;
@@ -222,11 +315,15 @@
     background: #f9fbff;
   }
   .filters button:hover,
-  .noItems button:hover {
+  .noItems button:hover,
+  .shippingToggle:hover {
     color: #124bbe;
   }
+  .schedule button:hover {
+    background: #e5efff;
+  }
 }
-@media (max-width: 1170px) {
+@container page (width <= 73.125rem) {
   .list table,
   .list td:nth-child(7) {
     font-size: 0.84rem;
@@ -242,7 +339,10 @@
     font-size: 0.76rem;
   }
 }
-@media (max-width: 960px) {
+@container page (width <= 60rem) {
+  .excluded {
+    display: none;
+  }
   .list table {
     display: none;
   }
@@ -322,7 +422,7 @@
     margin: 0 0 0 4px;
   }
 }
-@media (max-width: 740px) {
+@container page (width <= 46.25rem) {
   .cards {
     grid-template-columns: 1fr;
   }
@@ -333,11 +433,44 @@
     padding-block: 21px;
   }
   .toolbar {
-    grid-template-columns: 1fr;
-    gap: 12px;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
     padding-top: 19px;
   }
+  .shippingToggle {
+    color: var(--blue);
+    font-size: 0.82rem;
+    gap: 5px;
+    margin-block: -6px;
+    min-height: 42px;
+  }
+  .schedule {
+    padding: 10px 6px 6px;
+  }
+  .schedule button {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 2px 6px;
+    font-size: 0.82rem;
+    padding: 9px;
+  }
+  .schedule button span:nth-child(2) {
+    grid-column: 1;
+    font-size: 0.76rem;
+  }
+  .schedule strong,
+  .schedule button svg {
+    grid-row: 1/3;
+    grid-column: 2;
+  }
+  .schedule button svg {
+    grid-column: 3;
+  }
+  .selection {
+    font-size: 0.81rem;
+    padding-block: 4px;
+  }
   .search {
+    grid-column: 1/-1;
     width: 100%;
     height: 43px;
   }
@@ -370,12 +503,29 @@
     justify-content: space-between;
     gap: 8px;
     padding-block: 18px;
+    flex-wrap: wrap;
+  }
+  .total span:not(.excluded, .subtotal) {
+    flex: 1 1 120px;
+  }
+  .subtotal {
+    flex-basis: 100%;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
   }
   .total strong {
     font-size: 1.1rem;
   }
 }
-@media (max-width: 399px) {
+@container page (width <= 31.25rem) {
+  .long {
+    display: none;
+  }
+}
+@container page (width <= 24.9375rem) {
   .filters {
     gap: 6px;
   }
@@ -383,7 +533,7 @@
     font-size: 0.74rem;
   }
 }
-@media (max-width: 370px) {
+@container page (width <= 23.125rem) {
   .filters {
     column-gap: 4px;
   }
@@ -397,5 +547,38 @@
   }
   .search input::placeholder {
     font-size: 0.75rem;
+  }
+}
+@container page (width < 16rem) {
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shippingToggle {
+    justify-self: start;
+    margin: 0;
+  }
+  .schedule button {
+    grid-template-columns: 1fr auto;
+    overflow-wrap: anywhere;
+  }
+  .schedule strong {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .schedule button svg {
+    grid-column: 2;
+    grid-row: 1/4;
+  }
+  .cost,
+  .delivery,
+  .request {
+    flex-wrap: wrap;
+  }
+  .delivery > span {
+    text-align: left;
+  }
+  .filters {
+    flex-direction: column;
+    align-items: start;
   }
 }

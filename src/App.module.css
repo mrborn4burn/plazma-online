@@ -13,9 +13,15 @@
   height: 76px;
 }
 .brand {
-  width: 204px;
+  width: 196px;
   height: auto;
   margin-left: -2px;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+main {
+  scroll-margin-block-start: 120px;
 }
 .sub {
   margin-left: 24px;
@@ -94,8 +100,18 @@
   color: var(--sub);
   font-size: 0.82rem;
 }
-.footer span:first-child {
-  font-weight: 600;
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--blue);
+  font-weight: 540;
+  text-decoration: none;
+}
+.footer a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 dialog {
   width: min(460px, calc(100% - 32px));
@@ -116,7 +132,6 @@ dialog[open] {
 }
 @keyframes enter {
   from {
-    opacity: 0;
     transform: translateY(6px);
   }
 }
@@ -191,12 +206,12 @@ dialog[open] {
     color: var(--blue);
   }
 }
-@media (max-width: 870px) {
+@container page (width <= 54.375rem) {
   .sub {
     display: none;
   }
 }
-@media (max-width: 740px) {
+@container page (width <= 46.25rem) {
   .bar {
     height: 62px;
   }
@@ -238,21 +253,20 @@ dialog[open] {
     transform: translateX(-77%);
   }
   .footer {
-    display: block;
+    flex-direction: column-reverse;
+    gap: 4px;
+    padding-top: 10px;
     font-size: 0.75rem;
     text-align: center;
   }
-  .footer span:first-child {
-    display: none;
-  }
 }
-@media (max-width: 399px) {
+@container page (width <= 24.9375rem) {
   .demo > svg:last-child,
   .payer > svg {
     display: none;
   }
 }
-@media (max-width: 344px) {
+@container page (width <= 21.5rem) {
   .demo {
     padding-inline: 7px;
   }
@@ -275,4 +289,26 @@ dialog[open] {
 }
 .allSteps p {
   margin-top: 3px;
+}
+@container page (width < 16rem) {
+  .bar {
+    gap: 12px;
+  }
+  .brand {
+    min-width: 0;
+  }
+  .office {
+    display: none;
+  }
+  .title {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .popup dl div {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .popup dd {
+    text-align: left;
+  }
 }

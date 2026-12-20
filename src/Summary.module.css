@@ -71,6 +71,26 @@
   color: var(--sub);
   text-wrap: pretty;
 }
+.itemLink {
+  min-height: 36px;
+  margin: -7px 0 0;
+  text-align: left;
+  text-wrap: balance;
+  gap: 5px;
+  color: var(--blue);
+  font-size: 0.9rem;
+  font-weight: 540;
+  line-height: 1.45;
+  border-radius: 4px;
+}
+.itemLink:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.itemLink strong {
+  white-space: nowrap;
+  font-weight: 650;
+}
 .drawing {
   position: absolute;
   right: 1.6%;
@@ -236,6 +256,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 8px;
+  text-align: center;
   gap: 9px;
   background: #f1f5fa;
   color: #4c617d;
@@ -264,7 +286,7 @@
     background: #114ecc;
   }
 }
-@media (max-width: 1170px) {
+@container page (width <= 73.125rem) {
   .overview {
     grid-template-columns: minmax(0, 1.8fr) minmax(340px, 1fr);
     gap: 16px;
@@ -279,7 +301,7 @@
     font-size: 0.77rem;
   }
 }
-@media (max-width: 940px) {
+@container page (width <= 58.75rem) {
   .overview {
     grid-template-columns: 1fr;
   }
@@ -319,7 +341,7 @@
     grid-column: 2;
   }
 }
-@media (max-width: 740px) {
+@container page (width <= 46.25rem) {
   .overview {
     gap: 14px;
     margin-bottom: 16px;
@@ -351,9 +373,13 @@
   .drawing {
     transform: none;
   }
-  .lead p {
+  .lead p,
+  .itemLink {
     font-size: 0.864rem;
     max-width: none;
+  }
+  .itemLink {
+    margin-bottom: 0;
   }
   .steps {
     padding: 15px 3px;
@@ -410,7 +436,7 @@
     font-size: 0.72rem;
   }
 }
-@media (max-width: 374px) {
+@container page (width <= 23.375rem) {
   .steps li {
     font-size: 0.67rem;
   }
@@ -450,5 +476,14 @@
   }
   .stepLabel {
     text-align: left;
+  }
+}
+@container (width < 15rem) {
+  .drawing {
+    display: none;
+  }
+  .heading,
+  .meter {
+    width: 100%;
   }
 }

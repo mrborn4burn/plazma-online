@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Check, CircleHelp, Download, FileClock, LoaderCircle } from 'lucide-react'
-import { money, steps, summarize, type OrderState } from './order'
+import { ArrowDown, Check, CircleHelp, Download, FileClock, LoaderCircle } from 'lucide-react'
+import { lineCost, money, steps, summarize, type OrderState } from './order'
 import s from './Summary.module.css'
 
 function Invoice({ invoice }: { invoice: NonNullable<OrderState['invoice']> }) {
@@ -43,9 +43,19 @@ function Invoice({ invoice }: { invoice: NonNullable<OrderState['invoice']> }) {
   )
 }
 
-export function Summary({ order, showSteps }: { order: OrderState; showSteps: () => void }) {
+export function Summary({
+  order,
+  showSteps,
+  showItem,
+}: {
+  order: OrderState
+  showSteps: () => void
+  showItem: (id: number) => void
+}) {
   const { count, size, total } = summarize(order.items)
   const complete = size > 0 && count === size
+  const item = order.highlight
+  const change = item && lineCost(item)
   return (
     <div className={s.overview}>
       <section aria-label="Обработка заявки" className={'surface ' + s.status}>
@@ -83,7 +93,29 @@ export function Summary({ order, showSteps }: { order: OrderState; showSteps: ()
                 <span key={id} className={i < count ? s.filled : undefined} />
               ))}
             </div>
-            <p>{order.note}</p>
+            {item && (
+              <button className={s.itemLink} onClick={() => showItem(item.id)}>
+                <span>
+                  {change == null ? 'Осталось подобрать' : 'Добавили'}{' '}
+                  {item.clientName[0].toLowerCase() + item.clientName.slice(1)}
+                  {change != null && (
+                    <>
+                      {' '}
+                      · <strong>+{money(change)}</strong>
+                    </>
+                  )}
+                </span>
+                <ArrowDown size={15} />
+              </button>
+            )}
+            <p>
+              {item && item.unitPriceKopecks !== null && (
+                <>
+                  {item.quantity} {item.unit} × {money(item.unitPriceKopecks)}.{' '}
+                </>
+              )}
+              {order.note}
+            </p>
           </div>
           <img src="./supply.svg" alt="" className={s.drawing} />
         </div>
@@ -122,16 +154,23 @@ export function Summary({ order, showSteps }: { order: OrderState; showSteps: ()
         )}
         <p className={s.description}>
           {complete
-            ? 'Все позиции учтены. Готовим обновлённый счёт.'
+            ? 'В сумму вошли все позиции заявки.'
             : count
-              ? 'За ' + count + ' позиций. После завершения подбора сумма может измениться.'
+              ? (order.invoice ? 'Счёт на ' : 'За ') +
+                count +
+                ' позиций. После завершения подбора сумма может измениться.'
               : 'Стоимость появится, когда мы подберём первые товары.'}
         </p>
         {order.invoice ? (
           <Invoice invoice={order.invoice} />
         ) : (
           <div className={s.noFile}>
-            <FileClock size={20} /> {complete || count ? 'Счёт готовится' : 'Счёт ещё не выставлен'}
+            <FileClock size={20} />{' '}
+            {complete
+              ? 'Готовим обновлённый счёт'
+              : count
+                ? 'Счёт готовится'
+                : 'Счёт ещё не выставлен'}
           </div>
         )}
         {!order.payment && <p className={s.caption}>Оплата пока не требуется</p>}
