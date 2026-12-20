@@ -1,13 +1,12 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { ArrowUp, Building2, Check, ChevronDown, Copy, SlidersHorizontal, X } from 'lucide-react'
-import source from './data/order.json'
-import { scenarios, choices, steps, getScenario, type Scenario } from './order'
+import { steps } from './order'
+import { scenarios, choices, getScenario, type Scenario } from './demo'
 import { Summary } from './Summary'
 import { Positions, type PositionList } from './Positions'
 import s from './App.module.css'
 
 type Panel = 'demo' | 'payer' | 'steps'
-const payer = source.payer
 
 function Popup({
   title,
@@ -44,12 +43,12 @@ function Popup({
   )
 }
 
-function CopyNumber() {
+function CopyNumber({ orderNumber }: { orderNumber: string }) {
   const [message, setMessage] = useState('')
   const timer = useRef<number | undefined>(undefined)
   async function copy() {
     try {
-      await navigator.clipboard.writeText(source.number)
+      await navigator.clipboard.writeText(orderNumber)
       setMessage('Номер скопирован')
     } catch {
       setMessage('Скопируйте номер вручную')
@@ -77,6 +76,7 @@ export default function App() {
   const [panel, setPanel] = useState<Panel | null>(null)
   const list = useRef<PositionList>(null)
   const order = getScenario(mode)
+  const { payer } = order
 
   return (
     <>
@@ -94,12 +94,7 @@ export default function App() {
             draggable={false}
           />
           <span className={s.sub}>Кабинет покупателя</span>
-          <button
-            className={s.payer}
-            aria-label={'Реквизиты · ' + payer.name}
-            aria-haspopup="dialog"
-            onClick={() => setPanel('payer')}
-          >
+          <button className={s.payer} aria-haspopup="dialog" onClick={() => setPanel('payer')}>
             <span className={s.office}>
               <Building2 size={19} />
             </span>
@@ -112,8 +107,8 @@ export default function App() {
       <main className="container" id="content">
         <div className={s.title}>
           <div className={s.heading}>
-            <h1>Заявка №{source.number}</h1>
-            <CopyNumber />
+            <h1>Заявка №{order.number}</h1>
+            <CopyNumber orderNumber={order.number} />
           </div>
           <button
             className={s.demo}
@@ -137,7 +132,7 @@ export default function App() {
         <div className="visuallyHidden" role="status">
           {order.heading}. {order.note}
         </div>
-        <Positions ref={list} key={'list-' + mode} items={order.items} />
+        <Positions ref={list} key={'list-' + mode} items={order.items} shipped={order.shipped} />
       </main>
       <footer className={'container ' + s.footer}>
         <span>Демонстрационный кабинет · Все данные учебные</span>
@@ -169,7 +164,11 @@ export default function App() {
             {steps.map(({ label, help }, i) => (
               <li key={label} aria-current={i === order.step ? 'step' : undefined}>
                 <strong>{label}</strong>{' '}
-                {i === order.step ? '· Сейчас' : i < order.step ? '· Пройдено' : ''}
+                {order.shipped || i < order.step
+                  ? '· Пройдено'
+                  : i === order.step
+                    ? '· Сейчас'
+                    : ''}
                 <p className={s.note}>{help}</p>
               </li>
             ))}

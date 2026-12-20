@@ -10,7 +10,7 @@
   align-items: center;
 }
 .bar {
-  height: 76px;
+  height: 64px;
 }
 .brand {
   width: 196px;
@@ -52,11 +52,13 @@ main {
   color: var(--sub);
 }
 .short {
-  display: none;
+  color: var(--blue);
+  font-size: 0.86rem;
+  margin-left: 4px;
 }
 .title {
   justify-content: space-between;
-  margin: 32px 0 22px;
+  margin: var(--section-gap) 0 16px;
 }
 .heading {
   gap: 5px;
@@ -172,12 +174,12 @@ dialog[open] {
 }
 .choices {
   display: grid;
-  gap: 8px;
-  margin-top: 20px;
+  gap: 6px;
+  margin-top: 16px;
 }
 .choices button {
   text-align: left;
-  padding: 13px 15px;
+  padding: 10px 13px;
   border: 1px solid var(--line);
   border-radius: 12px;
   font-weight: 570;
@@ -213,7 +215,7 @@ dialog[open] {
 }
 @container page (width <= 46.25rem) {
   .bar {
-    height: 62px;
+    height: 54px;
   }
   .brand {
     width: min(155px, 49vw);
@@ -223,7 +225,8 @@ dialog[open] {
     display: none;
   }
   .short {
-    display: inline;
+    margin: 0;
+    font-size: inherit;
   }
   .payer {
     font-size: 0.8rem;
@@ -235,7 +238,7 @@ dialog[open] {
     color: var(--sub);
   }
   .title {
-    margin: 18px 0 13px;
+    margin: 8px 0;
   }
   .demo {
     gap: 6px;
@@ -247,7 +250,7 @@ dialog[open] {
     gap: 0;
   }
   .heading button {
-    width: 33px;
+    width: 40px;
   }
   .copy span:not(:empty) {
     transform: translateX(-77%);

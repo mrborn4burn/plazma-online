@@ -1,7 +1,32 @@
-import source from './data/order.json'
+export type Position = {
+  id: number
+  clientName: string
+  supplierName: string | null
+  supplierSku: string | null
+  quantity: number
+  unit: string
+  unitPriceKopecks: number | null
+  lineTotalKopecks: number | null
+  shippingEta: string | null
+  status: 'matched' | 'pending'
+}
 
-export type Position = (typeof source.items)[number]
-export type Filter = 'all' | 'matched' | 'pending' | { eta: string | null }
+export type OrderState = {
+  number: string
+  payer: { name: string; inn: string; kpp: string; address: string; email: string }
+  items: Position[]
+  heading: string
+  note: string
+  step: number
+  shipped: boolean
+  highlight?: Position
+  invoice: { number: string; filename: string; url: string } | null
+  payment: 'paid' | 'unpaid' | null
+}
+
+export type StatusFilter = 'all' | Position['status']
+export type ShippingFilter = { eta: string | null }
+type Filter = StatusFilter | ShippingFilter
 export const steps = [
   { label: 'Получена', help: 'Проверяем список товаров и реквизиты плательщика.' },
   {
@@ -18,81 +43,6 @@ export const steps = [
     help: 'Передаём товары в отгрузку. Срок для каждой позиции отсчитывается от оплаты.',
   },
 ]
-export const scenarios = {
-  received: {
-    name: 'Получена',
-    detail: 'Проверяем список товаров',
-    step: 0,
-    heading: 'Заявка получена',
-    note: 'Скоро начнём подбирать товары. От вас пока ничего не требуется.',
-  },
-  selecting: {
-    name: 'Подбор · 7 из 10',
-    detail: 'Первые цены известны, счёт ещё готовится',
-    step: 1,
-    heading: 'Подбираем товары',
-    note: 'Уточняем цены и сроки для трёх позиций. Пока ничего делать не нужно.',
-  },
-  partial: {
-    name: 'Подбор · 9 из 10',
-    detail: 'Исходная заявка с учебным счётом',
-    step: 1,
-    heading: 'Подбираем товары',
-    note: 'От вас пока ничего не требуется.',
-  },
-  ready: {
-    name: 'Предложение · 10 из 10',
-    detail: 'Пример с условной ценой десятой позиции',
-    step: 2,
-    heading: 'Предложение готово',
-    note: 'Проверьте цены и сроки отгрузки.',
-  },
-}
-export type Scenario = keyof typeof scenarios
-export const choices = Object.keys(scenarios) as Scenario[]
-
-function noOffer(item: Position): Position {
-  return {
-    ...item,
-    supplierName: null,
-    supplierSku: null,
-    unitPriceKopecks: null,
-    lineTotalKopecks: null,
-    shippingEta: null,
-    status: 'pending',
-  }
-}
-
-function forScenario(item: Position, key: Scenario): Position {
-  if (key === 'received' || (key === 'selecting' && item.id > 7)) return noOffer(item)
-  if (key === 'ready' && item.id === 10) {
-    const price = 140000
-    return {
-      ...item,
-      status: 'matched',
-      supplierSku: 'DEMO-010',
-      supplierName: 'Тройник ПВХ переходной DN160/110, 45°',
-      unitPriceKopecks: price,
-      lineTotalKopecks: price * item.quantity,
-      shippingEta: '5-7 рабочих дней после оплаты',
-    }
-  }
-  return item
-}
-
-export function getScenario(key: Scenario) {
-  const items = source.items.map((item) => forScenario(item, key))
-  return {
-    ...scenarios[key],
-    items,
-    highlight:
-      key === 'partial' || key === 'ready' ? items.find((item) => item.id === 10) : undefined,
-    invoice: key === 'partial' ? source.invoice : null,
-    payment: key === 'partial' ? source.paymentStatus : null,
-  }
-}
-export type OrderState = ReturnType<typeof getScenario>
-
 export function lineCost(item: Position) {
   return item.status === 'matched' && item.unitPriceKopecks !== null
     ? item.quantity * item.unitPriceKopecks
@@ -110,7 +60,7 @@ export function summarize(items: Position[]) {
 
 const rubles = new Intl.NumberFormat('ru-RU', {
   style: 'currency',
-  currency: source.currency,
+  currency: 'RUB',
   minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 })
@@ -144,8 +94,9 @@ export function filterItems(items: Position[], filter: Filter, query: string) {
       (typeof filter === 'object'
         ? item.shippingEta === filter.eta
         : filter === 'all' || filter === item.status) &&
-      [item.clientName, item.supplierName, item.supplierSku].some(
-        (field) => field && searchKey(field).includes(search),
-      ),
+      (!search ||
+        [item.clientName, item.supplierName, item.supplierSku].some(
+          (field) => field && searchKey(field).includes(search),
+        )),
   )
 }

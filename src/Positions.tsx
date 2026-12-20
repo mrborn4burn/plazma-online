@@ -7,7 +7,8 @@ import {
   money,
   shippingGroups,
   summarize,
-  type Filter,
+  type StatusFilter,
+  type ShippingFilter,
   type Position,
 } from './order'
 import s from './Positions.module.css'
@@ -33,7 +34,13 @@ function shortEta(eta: string) {
   return eta.replace(' после оплаты', '').replace('-', '–')
 }
 
-function Shipping({ eta }: { eta: string | null }) {
+function Shipping({ eta, shipped }: { eta: string | null; shipped: boolean }) {
+  if (shipped)
+    return (
+      <span className={s.shipped}>
+        Отгружено{eta && <small>План · {shortEta(eta)} после оплаты</small>}
+      </span>
+    )
   if (!eta) return <span className={s.missing}>Уточняется</span>
   return (
     <>
@@ -43,7 +50,7 @@ function Shipping({ eta }: { eta: string | null }) {
   )
 }
 
-function Lines({ items }: { items: Position[] }) {
+function Lines({ items, shipped }: { items: Position[]; shipped: boolean }) {
   return (
     <>
       <table>
@@ -81,7 +88,7 @@ function Lines({ items }: { items: Position[] }) {
                 <td>{item.unitPriceKopecks === null ? '—' : money(item.unitPriceKopecks)}</td>
                 <td>{cost === null ? '—' : money(cost)}</td>
                 <td>
-                  <Shipping eta={item.shippingEta} />
+                  <Shipping eta={item.shippingEta} shipped={shipped} />
                 </td>
               </tr>
             )
@@ -115,7 +122,7 @@ function Lines({ items }: { items: Position[] }) {
               <div className={s.delivery}>
                 Отгрузка{' '}
                 <span>
-                  <Shipping eta={item.shippingEta} />
+                  <Shipping eta={item.shippingEta} shipped={shipped} />
                 </span>
               </div>
             </article>
@@ -135,7 +142,7 @@ function ShippingSummary({
   select,
 }: {
   items: Position[]
-  select: (filter: Filter) => void
+  select: (filter: ShippingFilter) => void
 }) {
   return (
     <div role="group" aria-label="Отгрузка после оплаты" className={s.schedule}>
@@ -144,7 +151,7 @@ function ShippingSummary({
         <button key={eta ?? 'unknown'} onClick={() => select({ eta })}>
           <span>{eta ? shortEta(eta) : 'Срок уточняется'}</span>
           <span>{positionCount(size)}</span>
-          <strong>{total === null ? 'Без цены' : money(total)}</strong>
+          <strong>{total === null ? 'Цена уточняется' : money(total)}</strong>
           <ChevronRight size={16} />
         </button>
       ))}
@@ -152,30 +159,43 @@ function ShippingSummary({
   )
 }
 
-export type PositionList = { reveal(id: number): void }
+export type PositionList = { reveal(id?: number): void }
 
-export function Positions({ items, ref }: { items: Position[]; ref: Ref<PositionList> }) {
-  const [filter, setFilter] = useState<Filter>('all')
+export function Positions({
+  items,
+  shipped,
+  ref,
+}: {
+  items: Position[]
+  shipped: boolean
+  ref: Ref<PositionList>
+}) {
+  const [filter, setFilter] = useState<StatusFilter>('all')
+  const [shipping, setShipping] = useState<ShippingFilter | null>(null)
   const [query, setQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const list = useRef<HTMLElement>(null)
   const input = useRef<HTMLInputElement>(null)
+  const searchButton = useRef<HTMLButtonElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const { size, count, total } = summarize(items)
-  const filtered = filterItems(items, filter, query)
+  const matches = filterItems(items, 'all', query)
+  const inTab = filterItems(matches, filter, '')
+  const inPeriod = shipping ? filterItems(matches, shipping, '') : matches
+  const matched = inPeriod.filter((item) => item.status === 'matched').length
+  const filtered = shipping ? filterItems(inPeriod, filter, '') : inTab
+  const expanded = searchOpen || Boolean(query)
   const subtotal = summarize(filtered).total
-  const etaFilter = typeof filter === 'object'
-  const otherMatches =
-    query.trim() && !filtered.length && filter !== 'all'
-      ? filterItems(items, 'all', query).length
-      : 0
+  const canGroup = !shipped && count > 0 && inTab.length > 0
+  const otherMatches = filtered.length === 0 && (query.trim() || shipping) ? matches.length : 0
   const filters = [
-    ['all', 'Все', size],
-    ['matched', 'Подобраны', count],
-    ['pending', 'Ожидают подбора', size - count],
+    ['all', 'Все', inPeriod.length],
+    ['matched', 'Подобраны', matched],
+    ['pending', 'Ожидают подбора', inPeriod.length - matched],
   ] as const
 
-  function choose(next: Filter) {
+  function choose(next: StatusFilter) {
     setFilter(next)
     setScheduleOpen(false)
   }
@@ -185,8 +205,16 @@ export function Positions({ items, ref }: { items: Position[]; ref: Ref<Position
       // Restore filtered-out rows before choosing the visible table or card.
       flushSync(() => {
         choose('all')
+        setShipping(null)
         setQuery('')
+        setSearchOpen(false)
       })
+      if (id === undefined) {
+        const heading = list.current?.querySelector('h2')
+        heading?.focus({ preventScroll: true })
+        heading?.scrollIntoView({ block: 'start' })
+        return
+      }
       const matches = list.current?.querySelectorAll<HTMLElement>('[data-position="' + id + '"]')
       const row = Array.from(matches ?? []).find((node) => node.getClientRects().length)
       row?.focus({ preventScroll: true })
@@ -194,27 +222,46 @@ export function Positions({ items, ref }: { items: Position[]; ref: Ref<Position
     },
   }))
 
-  function selectShipping(next: Filter) {
-    choose(next)
+  function selectShipping(next: ShippingFilter | null) {
+    setShipping(next)
+    setScheduleOpen(false)
     toggle.current?.focus({ preventScroll: true })
   }
 
   function reset(keepQuery = false) {
-    choose('all')
-    if (!keepQuery) setQuery('')
+    flushSync(() => {
+      choose('all')
+      setShipping(null)
+      if (!keepQuery) setQuery('')
+      setSearchOpen(true)
+    })
     input.current?.focus()
+  }
+
+  function toggleSearch() {
+    if (expanded) {
+      setSearchOpen(false)
+      setQuery('')
+      searchButton.current?.focus()
+    } else {
+      flushSync(() => setSearchOpen(true))
+      input.current?.focus()
+    }
   }
 
   return (
     <section ref={list} aria-labelledby="items-heading" className={'surface ' + s.list}>
       <div className={s.toolbar}>
-        <h2 id="items-heading">Состав заявки</h2>
-        {count > 0 && (
+        <h2 id="items-heading" tabIndex={-1}>
+          Состав заявки
+        </h2>
+        {!shipped && count > 0 && (
           <button
             ref={toggle}
             className={s.shippingToggle}
             aria-label="Сроки отгрузки"
-            aria-expanded={scheduleOpen}
+            aria-expanded={scheduleOpen && canGroup}
+            disabled={!canGroup}
             onClick={() => setScheduleOpen(!scheduleOpen)}
           >
             <Truck size={17} />
@@ -224,7 +271,17 @@ export function Positions({ items, ref }: { items: Position[]; ref: Ref<Position
             <ChevronDown size={15} />
           </button>
         )}
-        <div className={s.search}>
+        <button
+          ref={searchButton}
+          className={'icon ' + s.searchToggle}
+          aria-label={expanded ? 'Закрыть поиск' : 'Поиск по товарам'}
+          aria-controls="product-search"
+          aria-expanded={expanded}
+          onClick={toggleSearch}
+        >
+          {expanded ? <X /> : <Search />}
+        </button>
+        <div id="product-search" data-open={expanded} className={s.search}>
           <Search size={17} />
           <input
             ref={input}
@@ -233,6 +290,12 @@ export function Positions({ items, ref }: { items: Position[]; ref: Ref<Position
             aria-label="Поиск по названию или артикулу"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && searchButton.current?.offsetWidth) {
+                event.preventDefault()
+                toggleSearch()
+              }
+            }}
           />
           {query && (
             <button
@@ -247,7 +310,7 @@ export function Positions({ items, ref }: { items: Position[]; ref: Ref<Position
             </button>
           )}
         </div>
-        {scheduleOpen && <ShippingSummary items={items} select={selectShipping} />}
+        {scheduleOpen && canGroup && <ShippingSummary items={inTab} select={selectShipping} />}
         <div className={s.filters} role="group" aria-label="Отбор позиций">
           {filters.map(([key, label, value]) => (
             <button key={key} aria-pressed={key === filter} onClick={() => choose(key)}>
@@ -256,18 +319,18 @@ export function Positions({ items, ref }: { items: Position[]; ref: Ref<Position
           ))}
         </div>
       </div>
-      {etaFilter && (
+      {shipping && (
         <div className={s.selection}>
           <Truck size={17} />
           <span>
-            {filter.eta
-              ? 'Отгрузка через ' + filter.eta.replace('-', '–')
+            {shipping.eta
+              ? 'Отгрузка через ' + shipping.eta.replace('-', '–')
               : 'Срок отгрузки уточняется'}
           </span>
           <button
             className="icon"
             aria-label="Сбросить срок отгрузки"
-            onClick={() => selectShipping('all')}
+            onClick={() => selectShipping(null)}
           >
             <X />
           </button>
@@ -277,7 +340,7 @@ export function Positions({ items, ref }: { items: Position[]; ref: Ref<Position
         Показано позиций {filtered.length} из {size}
       </span>
       {filtered.length > 0 ? (
-        <Lines items={filtered} />
+        <Lines items={filtered} shipped={shipped} />
       ) : (
         <div className={s.noItems}>
           <SearchX size={30} />

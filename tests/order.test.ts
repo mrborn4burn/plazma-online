@@ -2,7 +2,8 @@ import { expect, it } from 'vitest'
 import { parse } from 'csv-parse/sync'
 import { readFileSync } from 'node:fs'
 import order from '../src/data/order.json'
-import { getScenario, summarize, filterItems, money, shippingGroups } from '../src/order'
+import { getScenario } from '../src/demo'
+import { summarize, filterItems, money, shippingGroups } from '../src/order'
 
 it('keeps the original ten positions consistent with the independent CSV', () => {
   const rows = parse<Record<string, string>>(readFileSync('tests/positions.csv'), {
@@ -94,4 +95,16 @@ it('summarizes shipping times independently of filters and excludes the unpriced
   expect(shippingGroups([])).toEqual([])
   expect(filterItems(items, { eta: null }, '')).toEqual(items.slice(9))
   expect(filterItems(items, { eta: items[7].shippingEta }, 'клапан')).toEqual(items.slice(8, 9))
+})
+
+it('only marks the two later stages as paid and never reuses a PDF for a different sum', () => {
+  for (const stage of ['packing', 'shipped'] as const) {
+    const demo = getScenario(stage)
+    expect(demo.payment).toBe('paid')
+    expect(demo.invoice).toBeNull()
+    expect(demo.highlight).toBeUndefined()
+    expect(summarize(demo.items)).toEqual({ count: 10, size: 10, total: 13738600 })
+    expect(demo.items).toEqual(getScenario('ready').items)
+  }
+  expect(getScenario('partial').items).toEqual(order.items)
 })

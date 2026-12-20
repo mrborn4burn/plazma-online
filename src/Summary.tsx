@@ -50,10 +50,11 @@ export function Summary({
 }: {
   order: OrderState
   showSteps: () => void
-  showItem: (id: number) => void
+  showItem: (id?: number) => void
 }) {
   const { count, size, total } = summarize(order.items)
   const complete = size > 0 && count === size
+  const paid = order.payment === 'paid'
   const item = order.highlight
   const change = item && lineCost(item)
   return (
@@ -119,18 +120,24 @@ export function Summary({
           </div>
           <img src="./supply.svg" alt="" className={s.drawing} />
         </div>
-        <ol className={s.steps} aria-label="Этапы обработки">
+        <ol className={s.steps} aria-label="Этапы обработки" data-complete={order.shipped}>
           {steps.map(({ label }, i) => (
             <li
               key={label}
               aria-current={i === order.step ? 'step' : undefined}
-              className={i < order.step ? s.done : i === order.step ? s.current : ''}
+              className={
+                order.shipped || i < order.step ? s.done : i === order.step ? s.current : ''
+              }
             >
               <span className={s.marker}>
-                {i < order.step && <Check size={13} strokeWidth={3.2} />}
+                {(order.shipped || i < order.step) && <Check size={13} strokeWidth={3.2} />}
               </span>
               <span className="visuallyHidden">
-                {i < order.step ? 'Пройдено. ' : i === order.step ? 'Сейчас. ' : 'Далее. '}
+                {order.shipped || i < order.step
+                  ? 'Пройдено. '
+                  : i === order.step
+                    ? 'Сейчас. '
+                    : 'Далее. '}
               </span>
               <span className={s.stepLabel}>{label}</span>
             </li>
@@ -141,9 +148,9 @@ export function Summary({
         <div className={s.top}>
           <h2>{complete ? 'Итого' : 'Предварительный итог'}</h2>
           {order.payment && (
-            <span className={s.unpaid}>
+            <span className={paid ? s.paid : s.unpaid}>
               <span className="visuallyHidden">Оплата. </span>
-              {order.payment === 'unpaid' ? 'Не оплачено' : 'Оплачено'}
+              <span>{paid ? 'Оплачено' : 'Не оплачено'}</span>
             </span>
           )}
         </div>
@@ -153,16 +160,26 @@ export function Summary({
           <p className={s.amount}>{money(total)}</p>
         )}
         <p className={s.description}>
-          {complete
-            ? 'В сумму вошли все позиции заявки.'
-            : count
-              ? (order.invoice ? 'Счёт на ' : 'За ') +
-                count +
-                ' позиций. После завершения подбора сумма может измениться.'
-              : 'Стоимость появится, когда мы подберём первые товары.'}
+          {complete ? (
+            'В сумму вошли все позиции заявки.'
+          ) : count ? (
+            <>
+              {order.invoice ? 'Счёт на ' : 'За '}
+              {count} позиций. Сумма может измениться
+              <span className={s.explanation}> после завершения подбора</span>.
+            </>
+          ) : (
+            'Стоимость появится, когда мы подберём первые товары.'
+          )}
         </p>
+        {!order.payment && <p className={s.caption}>Оплата пока не требуется</p>}
         {order.invoice ? (
           <Invoice invoice={order.invoice} />
+        ) : paid ? (
+          <button className={s.showItems} onClick={() => showItem()}>
+            <ArrowDown size={18} />
+            Показать товары
+          </button>
         ) : (
           <div className={s.noFile}>
             <FileClock size={20} />{' '}
@@ -173,7 +190,6 @@ export function Summary({
                 : 'Счёт ещё не выставлен'}
           </div>
         )}
-        {!order.payment && <p className={s.caption}>Оплата пока не требуется</p>}
       </section>
     </div>
   )

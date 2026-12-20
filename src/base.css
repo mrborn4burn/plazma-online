@@ -9,8 +9,9 @@
   --line: #e1e7ef;
   --blue: #1659df;
   --tint: #ecf3ff;
-  --pad: 28px;
-  --radius: 18px;
+  --pad: 24px;
+  --section-gap: 20px;
+  --radius: 16px;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -47,7 +48,7 @@ h3 {
   text-wrap: balance;
 }
 h1 {
-  font-size: 2.125rem;
+  font-size: 2rem;
   letter-spacing: -0.037em;
 }
 h2 {
@@ -148,7 +149,8 @@ input {
 }
 @media (max-width: 1170px) {
   :root {
-    --pad: 22px;
+    --pad: 20px;
+    --section-gap: 16px;
   }
   .container {
     width: 94%;
@@ -156,7 +158,8 @@ input {
 }
 @media (max-width: 740px) {
   :root {
-    --pad: 18px;
+    --pad: 16px;
+    --section-gap: 12px;
     --radius: 15px;
   }
   .container {

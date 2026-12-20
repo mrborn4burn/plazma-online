@@ -247,6 +247,7 @@ for (const width of [1280, 390]) {
 
   test('jumps to the pending row and explains the new price at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 770 })
+    if (width <= 740) await page.getByRole('button', { name: 'Поиск по товарам' }).click()
     await page.getByRole('searchbox').fill('клапан')
     const target = width > 960 ? page.locator('tbody tr').last() : page.getByRole('article').last()
     await page.getByRole('button', { name: /Осталось подобрать тройник/ }).click()
@@ -329,4 +330,104 @@ test('invoice scope and grouped shipping remain accessible when switching scenar
   await expect(page.getByRole('region', { name: 'Стоимость и оплата' })).toContainText(
     /Счёт на 9 позиций/,
   )
+})
+
+test('aligns the progress labels with the invoice and keeps more products in view', async ({
+  page,
+}) => {
+  for (const width of [961, 1024, 1280, 1366, 1440]) {
+    await page.setViewportSize({ width, height: 768 })
+    await page.evaluate(() => document.fonts.ready)
+    const steps = page.getByRole('region', { name: 'Обработка заявки' })
+    const invoice = page.getByRole('region', { name: 'Стоимость и оплата' })
+    const label = await steps.getByText('Отгрузка', { exact: true }).boundingBox()
+    const download = await invoice.getByRole('button', { name: /Скачать счёт/ }).boundingBox()
+    const gap = label!.y + label!.height - (download!.y + download!.height)
+    expect(Math.abs(gap), 'bottom edges at ' + width).toBeLessThanOrEqual(1)
+    if (width === 1366)
+      await expect(page.locator('tbody tr').nth(1)).toBeInViewport({ ratio: 0.99 })
+    await expect(page.getByRole('banner').getByText('Реквизиты', { exact: true })).toBeVisible()
+  }
+  await page.setViewportSize({ width: 375, height: 667 })
+  await expect(page.getByRole('article').first()).toBeInViewport()
+})
+
+test('shipping options and tab counts follow the search term', async ({ page }) => {
+  const search = page.getByRole('searchbox')
+  await search.fill('тройник')
+  const show = page.getByRole('button', { name: 'Сроки отгрузки' })
+  await show.click()
+  const groups = page.getByRole('group', { name: 'Отгрузка после оплаты' })
+  await expect(groups.getByRole('button')).toHaveCount(2)
+  await expect(groups).not.toContainText('5–7')
+  await expect(groups).toContainText(/5\s880/)
+  await expect(page.getByRole('button', { name: /^Все 2$/ })).toBeVisible()
+  await groups.getByRole('button', { name: /2–3/ }).click()
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await expect(search).toHaveValue('тройник')
+  await page.getByRole('button', { name: 'Сбросить срок отгрузки' }).click()
+  await page.getByRole('button', { name: /Ожидают подбора/ }).click()
+  await show.click()
+  await expect(groups.getByRole('button')).toHaveCount(1)
+  await expect(groups).toContainText('Срок уточняется')
+  await search.fill('abc-unavailable')
+  await expect(groups).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Ничего не нашли' })).toBeVisible()
+})
+
+test('demonstrates paid assembly and completed shipment without the earlier invoice', async ({
+  page,
+}) => {
+  for (const width of [1440, 375, 320]) {
+    await page.setViewportSize({ width, height: 740 })
+    for (const name of ['Сборка', 'Отгружено']) {
+      await page.getByRole('button', { name: 'Демо-сценарий' }).click()
+      const dialog = page.getByRole('dialog')
+      await expect(dialog.locator('button[aria-pressed]')).toHaveCount(6)
+      await dialog.getByRole('button', { name: new RegExp('^' + name) }).click()
+      const progress = page.getByRole('region', { name: 'Обработка заявки' })
+      await expect(progress.locator('[aria-current=step]')).toContainText(
+        name === 'Сборка' ? 'Сборка' : 'Отгрузка',
+      )
+      const finances = page.getByRole('region', { name: 'Стоимость и оплата' })
+      await expect(finances).toContainText(/137\s386/)
+      await expect(finances.getByText('Оплачено', { exact: true })).toBeVisible()
+      await expect(finances).not.toContainText(/Счёт готовится|Оплата пока|Скачать счёт/)
+      await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '10')
+      await finances.getByRole('button', { name: /Показать товары/ }).click()
+      await expect(page.getByRole('heading', { name: 'Состав заявки' })).toBeInViewport()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      )
+    }
+  }
+})
+
+test('search preserves an active shipping constraint until explicitly cleared', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Сроки отгрузки' }).click()
+  await page.getByRole('button', { name: /5–7 рабочих дней/ }).click()
+  await page.getByRole('searchbox').fill('Труба')
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await expect(page.locator('tbody tr')).toContainText('DEMO-008')
+  await page.getByRole('button', { name: 'Очистить поиск' }).click()
+  await expect(page.locator('tbody tr')).toHaveCount(2)
+})
+
+test('compact mobile search opens from the toolbar and returns focus when closed', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  const open = page.getByRole('button', { name: 'Поиск по товарам' })
+  await expect(open).toBeVisible()
+  await open.click()
+  const field = page.getByRole('searchbox')
+  await expect(field).toBeFocused()
+  await field.fill('Sinikon')
+  await expect(page.getByRole('article')).toHaveCount(1)
+  await field.press('Escape')
+  await expect(open).toBeFocused()
+  await expect(field).toBeHidden()
+  await expect(page.getByRole('article')).toHaveCount(10)
 })
