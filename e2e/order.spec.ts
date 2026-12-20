@@ -192,7 +192,12 @@ test('mobile text enlargement keeps the next stage readable as one word', async 
 test('wordmark is an unselectable vector with outlined lettering', async ({ page }) => {
   const brand = page.locator('header img')
   await expect(brand).toHaveAttribute('alt', 'PlazmaOnline')
-  const url = await brand.evaluate((el: HTMLImageElement) => el.currentSrc)
+  // currentSrc can be empty before the browser has decoded a remote SVG.
+  const url = await brand.evaluate(async (el: HTMLImageElement) => {
+    await el.decode()
+    return el.currentSrc
+  })
+  expect(url).toMatch(/\/logo\.svg(?:\?|$)/)
   const response = await page.request.get(url)
   expect(response.headers()['content-type']).toContain('image/svg+xml')
   const markup = await response.text()
