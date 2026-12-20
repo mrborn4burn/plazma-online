@@ -124,7 +124,6 @@ export default function App() {
           </button>
         </div>
         <Summary
-          key={mode}
           order={order}
           showSteps={() => setPanel('steps')}
           showItem={(id) => list.current?.reveal(id)}

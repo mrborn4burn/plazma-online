@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowDown, Check, CircleHelp, Download, FileClock, LoaderCircle } from 'lucide-react'
 import { lineCost, money, steps, summarize, type OrderState } from './order'
+import { Supply } from './Supply'
 import s from './Summary.module.css'
 
 function Invoice({ invoice }: { invoice: NonNullable<OrderState['invoice']> }) {
@@ -118,7 +119,7 @@ export function Summary({
               {order.note}
             </p>
           </div>
-          <img src="./supply.svg" alt="" className={s.drawing} />
+          <Supply className={s.drawing} />
         </div>
         <ol className={s.steps} aria-label="Этапы обработки" data-complete={order.shipped}>
           {steps.map(({ label }, i) => (
